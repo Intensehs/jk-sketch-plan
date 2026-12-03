@@ -1602,7 +1602,7 @@ function dataURLtoBlob(u){var i=u.indexOf(","),head=u.slice(5,i),b64=/;base64/.t
 function bin(s){var u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
 
 /* ================= CTAK BIM Module - hand drawing house plan ================= */
-var APP="CTAK BIM Module",SUBT="CTAK Construction — BIM Module",VERSION="2.1.8";
+var APP="CTAK BIM Module",SUBT="CTAK Construction — BIM Module",VERSION="2.1.9";
 var ROOMS=["Bedroom","Hall","Kitchen","Toilet","Pooja Room","Staircase","Dining","Portico/Parking","Sit-out","Utility"];
 var TAM={"Bedroom":"படுக்கை அறை","Hall":"ஹால்","Kitchen":"சமையலறை","Toilet":"கழிவறை","Pooja Room":"பூஜை அறை","Staircase":"படிக்கட்டு","Dining":"சாப்பாட்டு அறை","Portico/Parking":"போர்டிகோ","Sit-out":"சிட்-அவுட்","Utility":"யூட்டிலிட்டி"};
 var OPN={D:"Door",W:"Window",V:"Ventilator"},OPC={D:"#8a4b14",W:"#1f5fa8",V:"#3f6f5a"},OPDEF={D:3,W:4,V:2};
@@ -2263,6 +2263,7 @@ function detailsPopup(){var m=S.meta;
   $("dX").onclick=closeModal;$("dOk").onclick=function(){snapshot();m.name=$("dN").value.trim()||defaultName();m.owner=$("dO").value.trim();m.site=$("dS").value.trim();m.date=$("dD").value||today();m.dbl=dbl;m.proj=$("dPr").value.trim();m.ttl=$("dTt").value.trim()||"Ground Floor Plan";m.dno=$("dNo").value.trim()||"A101";m.drawn=$("dBy").value.trim();m.chk=$("dCk").value.trim();m.revs=$("dRv").value;
    var to=parseInch($("dTo").value),ti=parseInch($("dTi").value);if(to>0&&to<36)m.tout=to;if(ti>0&&ti<36)m.tin=ti;m.paper=$("dP").value;var wh=parseFI($("dWh").value);if(!(wh>=7&&wh<=30))wh=parseFloat($("dWh").value);if(wh>=7&&wh<=30){m.wh=wh;curLv().h=wh}closeModal();changed();updTitle()}})}
 function helpPopup(){modal('<div class="mt">'+esc(APP)+'</div><div class="ms">'+esc(SUBT)+' · v'+esc(VERSION)+'</div><div class="ms" style="font-size:15px;line-height:1.5">'+
+ '<b>v2.1.9</b>: Footing is a full drawing view (walls, beams, columns, slab, doors/windows, dimensions, text, Modify, Coordinate Picker) on a separate foundation level — it does not change floor plans, sheets, 3D or takeoff. Auto footings still follow Ground Floor columns; a live EW +1′ excavation outline wraps every object and merges where they overlap. Grade Beam and Plinth Beam chips sit after Footing (Plinth Beam is the same stored layout as S106). Coordinate Picker: with R1–R3 set, a tap shows distances (m, 3 dp) without using Wall first. Corners snap exactly.<br>'+
  '<b>v2.1.8</b>: Coordinate Picker — tap R1–R3 on the plan; a placement click shows distances in metres (3 dp) or centimetres (1 dp). 1/8" snap. Points are stored once per drawing and show on every floor. Not in PDF/sheets. Footing view tab (interactive foundation plan). Align accepts a column as the reference, either tap order. Typed sizes accept 450cm / 4.5m / 4500mm (display stays feet-inches).<br>'+
  '<b>v2.1.7</b>: Beam default size is the thickness of the wall it sits on by 18 inch depth (Width = wall thickness is on by default; 9 inch fallback when there is no wall). Existing drawings are unchanged.<br>'+
  '<b>v2.1.6</b>: Added Elevation Design with wall projection, offset lines, sill/lintel levels, and an elevation element library (frames, balconies, louvers, cladding, lights, porch, gate). Each window can be Plain, Sunshade, or Box frame.<br>'+
@@ -3519,7 +3520,7 @@ function spotPopup(s,w){var z=s?spotZ(s):lvElev(S.cur);modal('<div class="mt">Sp
 
 /* ================= v1.3 VIEWS: elevations N/S/E/W, sections, sheet set (PDF), multi-level 3D ================= */
 var PLH=1.5,MARKG=false;
-function levelPack(i){return withLevel(i,function(){var L=S.L[i],RI=roomsInfo(),dbl=S.meta.dbl,P={i:i,L:L,zb:lvElev(i),H:L.h,sl:(L.slab||5)/12,RI:RI,walls:[],stairs:stairsAll(RI),beams:S.beams.slice(),rails:S.rails.slice(),cols:(typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):S.cols.slice())};
+function levelPack(i){return withLevel(i,function(){var L=S.L[i],RI=roomsInfo(),dbl=S.meta.dbl,P={i:i,L:L,zb:lvElev(i),H:L.h,sl:(L.slab||5)/12,RI:RI,walls:[],stairs:stairsAll(RI),beams:(L.beams||[]).slice(),rails:S.rails.slice(),cols:(typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):S.cols.slice())};
  function ins(x,y){return RI.faces.some(function(f){return inPoly(x,y,f.pts)})}
  var opsBy={};S.ops.forEach(function(o){var G=opWorld(o);if(G)(opsBy[o.seg]=opsBy[o.seg]||[]).push({o:o,G:G})});
  S.segs.forEach(function(s){var a=pt(s.a),b=pt(s.b),Ln=segLen(s);if(Ln<0.05)return;var u={x:(b.x-a.x)/Ln,y:(b.y-a.y)/Ln},n={x:-u.y,y:u.x},m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},i1=ins(m.x+n.x*0.35,m.y+n.y*0.35),i2=ins(m.x-n.x*0.35,m.y-n.y*0.35);
@@ -5045,15 +5046,15 @@ function beamSection(d,x,y,w,dp,rb,sc,title){var W=mmI(w)*sc,H=mmI(dp)*sc;d.text
 /* wall runs on a level as beam lines (plinth beam) */
 function pbRuns(lv){return withLevel(lv,function(){return S.segs.map(function(s){var a=pt(s.a),b=pt(s.b);return a&&b?{a:{x:a.x,y:a.y},b:{x:b.x,y:b.y},L:Math.hypot(b.x-a.x,b.y-a.y)}:null}).filter(Boolean)})}
 /* ---------- 6. Plinth beam ---------- */
-function shPlinth(sh,lab,RI){var d=stFrame(),pb=pbCfg(),G=autoGrid(),U=stSetup(d,0,[PX,PY,PW,180],{mg:22}),R=U.R,runs=pbRuns(0),tot=0;
- runs.forEach(function(m){var L=m.L,nx=-(m.b.y-m.a.y)/L*pb.w/24,ny=(m.b.x-m.a.x)/L*pb.w/24;d.poly([R(m.a.x+nx,m.a.y+ny),R(m.b.x+nx,m.b.y+ny),R(m.b.x-nx,m.b.y-ny),R(m.a.x-nx,m.a.y-ny)],{w:0.25,c:"#9a3412",fill:"#fed7aa",L:"BEAMS"});tot+=L;
+function shPlinth(sh,lab,RI){var d=stFrame(),pb=pbCfg(),G=autoGrid(),U=stSetup(d,0,[PX,PY,PW,180],{mg:22}),R=U.R,runs=typeof pbLayoutBeams==="function"?pbLayoutBeams():pbRuns(0),tot=0;
+ runs.forEach(function(m){var L=m.L||Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),w=(m.w!=null?m.w:pb.w);if(!(L>0))return;var nx=-(m.b.y-m.a.y)/L*w/24,ny=(m.b.x-m.a.x)/L*w/24;d.poly([R(m.a.x+nx,m.a.y+ny),R(m.b.x+nx,m.b.y+ny),R(m.b.x-nx,m.b.y-ny),R(m.a.x-nx,m.a.y-ny)],{w:0.25,c:"#9a3412",fill:"#fed7aa",L:"BEAMS"});tot+=L;
   if(L*U.k>18){var c=R((m.a.x+m.b.x)/2,(m.a.y+m.b.y)/2),ang=ang2page(m.b.x-m.a.x,m.b.y-m.a.y);d.text(c[0],c[1]-1.2,"PB "+fi(L),1.6,{a:"middle",rot:ang,c:"#9a3412",L:"BEAMS"});stLog(sh.key,"pb-len",L,fi(L))}});
  sheetGrid(d,R,G);stCols().forEach(function(c){colShape(d,R,c)});
  beamSection(d,40,212,pb.w,pb.d,pb,0.12,"PLINTH BEAM SECTION PB "+pb.w+'" x '+pb.d+'"');
  var lap=50/1000,Lm=tot*0.3048,top=kgm(pb.td)*Lm*pb.top*(1+lap),bot=kgm(pb.bd)*Lm*pb.bot*(1+lap),per=2*((mmI(pb.w)-2*pb.cov)+(mmI(pb.d)-2*pb.cov))/1000+0.15,ns=Math.ceil(Lm*1000/pb.sp)+runs.length,stk=kgm(pb.st)*per*ns;
  table(d,150,200,[["Item",40],["Detail",50],["Qty",30],["kg",20]],[["Total plinth beam length",fi(tot)+" ("+Lm.toFixed(2)+" m)","",""],["Top bars",pb.top+" - "+pb.td+" mm",(Lm*pb.top).toFixed(1)+" m",top.toFixed(1)],["Bottom bars",pb.bot+" - "+pb.bd+" mm",(Lm*pb.bot).toFixed(1)+" m",bot.toFixed(1)],["Stirrups",pb.st+" mm @ "+pb.sp+" c/c",ns+" nos x "+per.toFixed(2)+" m",stk.toFixed(1)],{0:"TOTAL STEEL",3:(top+bot+stk).toFixed(1),bold:true}],{title:"PLINTH BEAM STEEL"});
  stLog(sh.key,"pb-total",tot,fi(tot));
- stNote(d,TX,PY+6,TW,"NOTES",["Plinth beam runs under every wall of the ground floor, centred on the wall line.","Size "+pb.w+'" x '+pb.d+'" ('+mmI(pb.w)+" x "+mmI(pb.d)+" mm).","Lap 50d, steel +5% for laps.","Typical guidance - check with structural engineer."]);stDone(d,sh,lab,RI,U.N,"Plinth Beam Layout & Section")}
+ stNote(d,TX,PY+6,TW,"NOTES",[(S.pbeams&&S.pbeams.length)?"Plinth beams from the Plinth Beam view (same stored layout).":"Plinth beam runs under every wall of the ground floor, centred on the wall line.","Size "+pb.w+'" x '+pb.d+'" ('+mmI(pb.w)+" x "+mmI(pb.d)+" mm).","Lap 50d, steel +5% for laps.","Typical guidance - check with structural engineer."]);stDone(d,sh,lab,RI,U.N,"Plinth Beam Layout & Section")}
 /* ---------- 7. Slab beam layout (per level) ---------- */
 function shSlabBeam(sh,lab,RI){var lv=sh.slv,d=stFrame(),bm=S.L[lv].beams,BT=beamTypes(bm),G=withLevel(lv,function(){return autoGrid()}),U=stSetup(d,lv,[PX,PY,PW,180],{beams:true,mg:22}),R=U.R;stWalls(d,R,lv,{fill:"#f6f7f9",ops:false});sheetGrid(d,R,G);
  bm.forEach(function(m){var P=beamPoly(m).map(function(p){return R(p.x,p.y)});d.poly(P,{w:0.25,c:m.cb?"#7c3aed":"#9a3412",dash:m.cb?[0.8,0.6]:[1.6,0.8],L:"BEAMS"});var L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),c=R((m.a.x+m.b.x)/2,(m.a.y+m.b.y)/2);
@@ -5092,7 +5093,7 @@ var _sl15=sheetList;sheetList=function(){var L=_sl15.apply(this,arguments),add=[
  if(S.L[0]&&(S.L[0].cwalls||[]).length)L.unshift({key:"site",st:"site",no:"A001",title:"Site Plan - Compound Wall & Setback",short:"Site / Compound"});
  if(c0){add.push({key:"colgrid",st:"colgrid",no:"S101",title:"Column & Grid Layout",short:"Column + Grid"});add.push({key:"cmark",st:"cmark",no:"S102",title:"Centre Marking Plan",short:"Centre Mark"});
   add.push({key:"kambi",st:"kambi",no:"S103",title:"Column Kambi Detail",short:"Column Kambi"});add.push({key:"earth",st:"earth",no:"S104",title:"Earthwork (Excavation) Plan",short:"Earthwork"});add.push({key:"ftg",st:"ftg",no:"S105",title:"Footing Layout & Detail",short:"Footing"})}
- if(S.L[0]&&S.L[0].segs.length&&(c0||stMeta().pb))add.push({key:"pbeam",st:"pbeam",no:"S106",title:"Plinth Beam Layout & Section",short:"Plinth Beam"});
+ if((S.L[0]&&S.L[0].segs.length&&(c0||stMeta().pb))||(S.pbeams&&S.pbeams.length))add.push({key:"pbeam",st:"pbeam",no:"S106",title:"Plinth Beam Layout & Section",short:"Plinth Beam"});
  S.L.forEach(function(Lv,i){if(Lv.segs.length&&(c0||stMeta().wm))add.push({key:i?"wmark"+i:"wmark",st:"wmark",slv:i,no:"S4"+String(i+1).padStart(2,"0"),title:Lv.name+" Wall Marking Plan",short:Lv.name.split(" ")[0]+" Wall Marking"})});
  S.L.forEach(function(Lv,i){if((Lv.beams||[]).length)add.push({key:"sbeam"+i,st:"sbeam",slv:i,no:"S2"+String(i+1).padStart(2,"0"),title:Lv.name+" Slab Beam Layout",short:Lv.name.split(" ")[0]+" Beams"})});
  S.L.forEach(function(Lv,i){if(Lv.segs.length&&stMeta().slab)add.push({key:"srb"+i,st:"srb",slv:i,no:"S3"+String(i+1).padStart(2,"0"),title:Lv.name+" Slab Kambi Detail",short:Lv.name.split(" ")[0]+" Slab Rebar"})});
@@ -5580,7 +5581,9 @@ function w3Extras(){var G=new THREE.Group();G.userData.env="w3";T3.env.add(G);va
  if(V3.fdn){T3.model.visible=false;T3.labels.visible=false;T3.edges.visible=false;var cm=w3Mat(0xa8a29e),pc=w3Mat(0x78716c),col=w3Mat(0x94a3b8),pbm=w3Mat(0xb45309),H=S.L[0].h,gl=-PL;
   stCols().forEach(function(c){var f=ftgOf(c),bot=gl-f.dep;w3Box(G,f.w+0.5,0.25,f.l+0.5,c.x,bot-0.125,c.y,pc);w3Box(G,f.w,f.t,f.l,c.x,bot+f.t/2,c.y,cm);var cw=c.w/12,cd=c.d/12,top=H;w3Box(G,cw,top-(bot+f.t),cd,c.x,(top+bot+f.t)/2,c.y,col);
    var pit=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(f.w+1,f.dep+0.25,f.l+1)),new THREE.LineBasicMaterial({color:0x92400e}));pit.position.set(c.x,gl-(f.dep+0.25)/2,c.y);G.add(pit)});
-  var pb=pbCfg(),pw=pb.w/12,pd=pb.d/12;S.L[0].segs.forEach(function(s){var a=pt(s.a),b=pt(s.b),L=Math.hypot(b.x-a.x,b.y-a.y);if(L<0.5)return;var m=w3Box(G,L,pd,pw,(a.x+b.x)/2,gl+pd/2-0.25,(a.y+b.y)/2,pbm);m.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x)});
+  var pb=pbCfg(),runs=typeof pbLayoutBeams==="function"?pbLayoutBeams():null;
+  if(runs)runs.forEach(function(bm){var L=bm.L||Math.hypot(bm.b.x-bm.a.x,bm.b.y-bm.a.y);if(L<0.5)return;var pw=(bm.w||pb.w)/12,pd=(bm.d||pb.d)/12,m=w3Box(G,L,pd,pw,(bm.a.x+bm.b.x)/2,gl+pd/2-0.25,(bm.a.y+bm.b.y)/2,pbm);m.rotation.y=-Math.atan2(bm.b.y-bm.a.y,bm.b.x-bm.a.x)});
+  else S.L[0].segs.forEach(function(s){var a=pt(s.a),b=pt(s.b),L=Math.hypot(b.x-a.x,b.y-a.y);if(L<0.5)return;var m=w3Box(G,L,pb.d/12,pb.w/12,(a.x+b.x)/2,gl+pb.d/24-0.25,(a.y+b.y)/2,pbm);m.rotation.y=-Math.atan2(b.y-a.y,b.x-a.x)});
   T3.env.children.forEach(function(o){if(o.userData.env==="ground"){o.material=o.material.clone();o.material.transparent=true;o.material.opacity=0.28;o.material.depthWrite=false}})}
  else{T3.model.visible=true;T3.edges.visible=true;if(WK.on)T3.labels.visible=false}}
 
@@ -5990,7 +5993,7 @@ function kgR(v){return Math.round(v*10)/10}
 function qtySteel(){var kg=0,note=[];
  S.L.forEach(function(Lv,i){withLevel(i,function(){
   (typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):(S.cols||[])).forEach(function(c){var r=colRB(c),H=Lv.h+(i===0?(ftgOf(c).dep||5):0),lenM=H*0.3048,main=r.n*lenM*kgm(r.dia),peri=2*(c.w+c.d)/39.37,ties=Math.max(1,Math.ceil(H*304.8/r.sp))*(peri+0.05)*kgm(r.tie);kg+=main+ties});
-  (S.beams||[]).forEach(function(m){var r=beamRB(m),L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),Lm=L*0.3048,main=(r.top*kgm(r.td)+r.bot*kgm(r.bd))*Lm,stirr=Math.max(1,Math.ceil(L*304.8/r.sp))*(2*(m.w+m.d)/39.37+0.05)*kgm(r.st);kg+=main+stirr});
+  (Lv.beams||[]).forEach(function(m){var r=beamRB(m),L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),Lm=L*0.3048,main=(r.top*kgm(r.td)+r.bot*kgm(r.bd))*Lm,stirr=Math.max(1,Math.ceil(L*304.8/r.sp))*(2*(m.w+m.d)/39.37+0.05)*kgm(r.st);kg+=main+stirr});
   if(i===0)(S.cols||[]).forEach(function(c){var f=ftgOf(c),nx=Math.max(2,Math.ceil(f.l*304.8/f.sp)+1),ny=Math.max(2,Math.ceil(f.w*304.8/f.sp)+1);kg+=nx*(f.w*0.3048)*kgm(f.dia)+ny*(f.l*0.3048)*kgm(f.dia)});
   var RI=roomsInfo(),sr=slabRB();RI.faces.forEach(function(f){var a=f.carpet!=null?f.carpet:f.area,md=sr.md,ms=sr.ms/1000,dd=sr.dd,ds=sr.ds/1000;kg+=(a*0.092903)*(kgm(md)/ms+kgm(dd)/ds)})})});
  return kg}
@@ -6003,18 +6006,21 @@ function qtyBuild(){var wallL=0,wallA=0,wallV=0,brick=0,opA=0,doors=0,wins=0,rai
    rooms.push({name:(S.L.length>1?Lv.name+": ":"")+(f.labels[0]?f.labels[0].name:"Room"),area:sqFt(a),level:Lv.name})});
   (typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):(S.cols||[])).forEach(function(c){var w=c.w/12,d=c.d/12;colV+=w*d*H;cent+=2*(w+d)*H});
   if(i===0)(S.cols||[]).forEach(function(c){var f=ftgOf(c),fw=f.w,fl=f.l,ft=f.t,dep=f.dep;ftgN++;ftgExc+=fw*fl*dep;ftgConc+=fw*fl*ft;cent+=2*(fw+fl)*ft});
-  (S.beams||[]).forEach(function(m){var L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),w=m.w/12,d=m.d/12;beamV+=L*w*d;cent+=L*(w+2*d)});
+  (Lv.beams||[]).forEach(function(m){var L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),w=m.w/12,d=m.d/12;beamV+=L*w*d;cent+=L*(w+2*d)});
   (S.ewires||[]).forEach(function(m){wireL+=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y)});
   (S.ducts||[]).forEach(function(m){ductL+=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y)});
   (S.plines||[]).forEach(function(m){pipeL+=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y)});
   ePts+=(S.elec||[]).length;mPts+=(S.mech||[]).length;pPts+=(S.plumb||[]).length;furnN+=(S.furn||[]).length})});
  if(typeof roofPlanPoly==="function"){var RP=roofPlanPoly();if(RP&&RP.length>=3){var ra=Math.abs(polyArea(RP)),th=((S.L[topLevel()]||{}).slab||5)/12;if(ra>slabA){slabA=ra;slabV=ra*th}}}
+ var gbV=0,pbV=0;function fndVol(m,dv){var L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),w=(m.w||9)/12,d=(m.d||dv)/12;return {v:L*w*d,c:L*(w+2*d)}}
+ ((S.gb&&S.gb.beams)||S.gbeams||[]).forEach(function(m){var q=fndVol(m,36);gbV+=q.v;cent+=q.c});
+ ((S.pb&&S.pb.beams)||S.pbeams||[]).forEach(function(m){var q=fndVol(m,12);pbV+=q.v;cent+=q.c});
  var steel=qtySteel();
  function row(id,name,unit,qty,note){return {id:id,name:name,unit:unit,qty:+(+qty).toFixed(2),note:note||""}}
  return {rooms:rooms,sections:[
   {id:"ftg",name:"Footing",rows:[row("ftg_n","Footings (nos)","nos",ftgN),row("ftg_exc","Excavation","cu.ft",ftgExc,"size × depth"),row("ftg_pcc","PCC bed (assumed 3\")","cu.ft",ftgN?ftgExc*0.05:0),row("ftg_rcc","RCC footing concrete","cu.ft",ftgConc)]},
-  {id:"conc",name:"Concrete (RCC)",rows:[row("c_ftg","Footing","cu.ft",ftgConc),row("c_col","Column","cu.ft",colV,"volume on each floor a column stands on; dashed projections are not extra columns"),row("c_beam","Beam","cu.ft",beamV),row("c_slab","Slab / roof (incl. overhang)","cu.ft",slabV),row("c_tot","Total RCC","cu.ft",ftgConc+colV+beamV+slabV)]},
-  {id:"cent",name:"Centering / shuttering",rows:[row("cent","Shuttering area","sq.ft",cent,"footing + column + beam + slab") ]},
+  {id:"conc",name:"Concrete (RCC)",rows:[row("c_ftg","Footing","cu.ft",ftgConc),row("c_col","Column","cu.ft",colV,"volume on each floor a column stands on; dashed projections are not extra columns"),row("c_beam","Beam","cu.ft",beamV),row("c_gb","Grade beam","cu.ft",gbV,"from Grade Beam view"),row("c_pb","Plinth beam","cu.ft",pbV,"from Plinth Beam view (same layout as S106)"),row("c_slab","Slab / roof (incl. overhang)","cu.ft",slabV),row("c_tot","Total RCC","cu.ft",ftgConc+colV+beamV+gbV+pbV+slabV)]},
+  {id:"cent",name:"Centering / shuttering",rows:[row("cent","Shuttering area","sq.ft",cent,"footing + column + beam + grade/plinth beam (3-side) + slab") ]},
   {id:"stl",name:"Steel / reinforcement",rows:[row("stl","Rebar (from Kambi data)","kg",steel,"columns, beams, footing mesh, slab")]},
   {id:"wall",name:"Walls / brickwork",rows:[row("w_len","Wall length","ft",wallL),row("w_area","Wall area (gross)","sq.ft",wallA),row("w_vol","Brickwork volume","cu.ft",brick)]},
   {id:"tile",name:"Tiles",rows:[row("t_flr","Floor tiles","sq.ft",floorA,"per room carpet"),row("t_wall","Wall tiles (dado ~4')","sq.ft",wallTile)]},
@@ -6079,6 +6085,8 @@ var EST_TPL_DEFAULT=[
  {sec:"Footing",id:"ftg_rcc",name:"RCC footing M20",unit:"cu.ft",rate:280,src:"ftg_rcc"},
  {sec:"Concrete",id:"c_col",name:"RCC column M20",unit:"cu.ft",rate:310,src:"c_col"},
  {sec:"Concrete",id:"c_beam",name:"RCC beam M20",unit:"cu.ft",rate:300,src:"c_beam"},
+ {sec:"Concrete",id:"c_gb",name:"RCC grade beam M20",unit:"cu.ft",rate:300,src:"c_gb"},
+ {sec:"Concrete",id:"c_pb",name:"RCC plinth beam M20",unit:"cu.ft",rate:300,src:"c_pb"},
  {sec:"Concrete",id:"c_slab",name:"RCC slab / roof M20",unit:"cu.ft",rate:290,src:"c_slab"},
  {sec:"Centering",id:"cent",name:"Centering / shuttering",unit:"sq.ft",rate:48,src:"cent"},
  {sec:"Steel",id:"stl",name:"TMT steel (from Kambi)",unit:"kg",rate:82,src:"stl"},
@@ -6882,42 +6890,181 @@ function elevExportRender(){var c=document.createElement("canvas"),W=1920,H=1080
  c.toBlob(function(blob){cv=old.cv;g=old.g;CW=old.w;CH=old.h;V.s=old.s;V.ox=old.ox;V.oy=old.oy;DPR=window.devicePixelRatio||1;render();
   saveFile(fname("png").replace(/\.png$/,"_"+fi2.n+"_Elevation_Colour.png"),blob,"image/png");toast("PNG: colour "+fi2.n+" elevation")}, "image/png")}
 
-/* ===== v2.1.8 Footing view: interactive S105-style foundation plan (session-only UI.ftgView) =====
-   Floor chips in the option bar: Ground Floor / First Floor / … / Footing.
-   Draws footings on ground-floor columns with sizes, marks and grids. Coordinate Picker (S.meta.rp)
-   is drawing-wide and still snaps here. Not written into saved files. */
+/* ===== v2.1.8/2.1.9 Footing view: interactive foundation plan (session-only UI.ftgView) =====
+   Floor chips: Ground Floor / First Floor / … / Footing / Grade Beam / Plinth Beam.
+   Auto footings come from Ground Floor columns (not stored). Anything drawn while Footing
+   is on lives on S.fdn (see fndview.js) and is painted on top. EW +1′ is computed live
+   around auto footings plus every object on the foundation level, merged into loops. */
 function ftgViewOn(){return !!(typeof UI!=="undefined"&&UI.ftgView)}
-function ftgPlanCols(){return (typeof stCols==="function"?stCols():(S&&S.L&&S.L[0]&&S.L[0].cols)||[])||[]}
+function ftgPlanCols(){return (S&&S.L&&S.L[0]&&S.L[0].cols)||[]}
+var FTG_EW_OFF=1, FTG_EW_COL="#b45309";
+function ftgEwOff(){return FTG_EW_OFF}
+function ftgClosePoly(P){if(!P||P.length<3)return [];var o=P.map(function(p){return {x:+p.x,y:+p.y}});
+ if(Math.hypot(o[0].x-o[o.length-1].x,o[0].y-o[o.length-1].y)<1e-9)o.pop();return o.length>=3?o:[]}
+function ftgArea(P){if(typeof polyArea==="function")return polyArea(P);var a=0;for(var i=0;i<(P||[]).length;i++){var p=P[i],q=P[(i+1)%P.length];a+=p.x*q.y-q.x*p.y}return a/2}
+function ftgOrientCCW(P){P=ftgClosePoly(P);if(P.length<3)return P;return ftgArea(P)<0?P.slice().reverse():P}
+function ftgPolyOff(P,d){P=ftgOrientCCW(P);d=d==null?FTG_EW_OFF:+d;var n=P.length;if(n<3||!(d>0))return P.map(function(p){return {x:p.x,y:p.y}});
+ var s=1;
+ function outN(p,q){var dx=q.x-p.x,dy=q.y-p.y,L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;return {x:dy*s,y:-dx*s}}
+ var out=[];
+ for(var i=0;i<n;i++){var A=P[(i+n-1)%n],B=P[i],C=P[(i+1)%n],n1=outN(A,B),n2=outN(B,C);
+  var mx=n1.x+n2.x,my=n1.y+n2.y,ml=Math.hypot(mx,my)||1,dot=(mx*n1.x+my*n1.y)/ml,sc=d/Math.max(Math.abs(dot),0.2);
+  out.push({x:B.x+(mx/ml)*sc,y:B.y+(my/ml)*sc})}
+ return out}
+function ftgEwPoly(poly){return ftgPolyOff(poly,FTG_EW_OFF)}
+function ftgPolySize(P){P=P||[];if(P.length<2)return {w:0,l:0,area:0};
+ var e0=Math.hypot(P[1].x-P[0].x,P[1].y-P[0].y),e1=P.length>2?Math.hypot(P[2].x-P[1].x,P[2].y-P[1].y):0;
+ var area=typeof polyArea==="function"?Math.abs(polyArea(P)):e0*e1;
+ return {w:e0,l:e1,area:area}}
+function ftgM(ft){return (ft*0.3048).toFixed(3)}
+function ftgEwLabel(it){var P=it&&(it.ew||it.poly||it);var sz=ftgPolySize(P||[]),w=sz.w,l=sz.l,a=sz.area,fiW=typeof fi==="function"?fi(w):w,fiL=typeof fi==="function"?fi(l):l;
+ var sq=typeof sqFt==="function"?sqFt(a):(Math.round(a*10)/10);
+ return "excavation "+fiW+" × "+fiL+" ("+ftgM(w)+" × "+ftgM(l)+" m) · "+sq+" sq ft ("+(a*0.092903).toFixed(3)+" m²) · EW +1′"}
+function ftgLerp(a,b,t){return {x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t}}
+function ftgProj(x,y,a,b){if(typeof projSeg==="function")return projSeg(x,y,a,b);var dx=b.x-a.x,dy=b.y-a.y,L2=dx*dx+dy*dy;if(L2<1e-12)return {t:0,x:a.x,y:a.y,d:Math.hypot(x-a.x,y-a.y)};
+ var t=((x-a.x)*dx+(y-a.y)*dy)/L2,tc=Math.max(0,Math.min(1,t)),px=a.x+dx*tc,py=a.y+dy*tc;return {t:t,tc:tc,x:px,y:py,d:Math.hypot(x-px,y-py)}}
+function ftgSegInt(a,b,c,d){var dx1=b.x-a.x,dy1=b.y-a.y,dx2=d.x-c.x,dy2=d.y-c.y,den=dx1*dy2-dy1*dx2;if(Math.abs(den)<1e-12)return null;
+ var t=((c.x-a.x)*dy2-(c.y-a.y)*dx2)/den,u=((c.x-a.x)*dy1-(c.y-a.y)*dx1)/den;
+ if(t<-1e-8||t>1+1e-8||u<-1e-8||u>1+1e-8)return null;return {x:a.x+t*dx1,y:a.y+t*dy1,t:t,u:u}}
+function ftgKeyXY(x,y){return Math.round(x*1e5)+","+Math.round(y*1e5)}
+function ftgInPoly(x,y,P){if(typeof inPoly==="function")return inPoly(x,y,P);var c=false;if(!P)return false;
+ for(var i=0,j=P.length-1;i<P.length;j=i++){var a=P[i],b=P[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))c=!c}return c}
+function ftgPolyUnion(polys){var src=[];
+ (polys||[]).forEach(function(P){P=ftgOrientCCW(P);if(P.length>=3)src.push(P)});
+ if(!src.length)return [];
+ if(src.length===1)return [src[0]];
+ var edges=[];
+ src.forEach(function(P,pi){for(var i=0;i<P.length;i++)edges.push({a:P[i],b:P[(i+1)%P.length],pi:pi})});
+ var frags=[];
+ edges.forEach(function(e){var ts=[0,1];
+  function addT(t){if(t>1e-7&&t<1-1e-7)ts.push(t)}
+  edges.forEach(function(f){if(f===e)return;var I=ftgSegInt(e.a,e.b,f.a,f.b);if(I)addT(I.t)});
+  src.forEach(function(P){P.forEach(function(p){var q=ftgProj(p.x,p.y,e.a,e.b);if(q&&q.d<1e-6&&q.t>1e-7&&q.t<1-1e-7)addT(q.t)})});
+  ts.sort(function(a,b){return a-b});
+  var uniq=[],prev=-1;ts.forEach(function(t){if(t-prev>1e-7){uniq.push(t);prev=t}});
+  for(var i=0;i<uniq.length-1;i++){var t0=uniq[i],t1=uniq[i+1];if(t1-t0<1e-7)continue;
+   frags.push({a:ftgLerp(e.a,e.b,t0),b:ftgLerp(e.a,e.b,t1),pi:e.pi})}});
+ function cov(x,y){var n=0;src.forEach(function(P){if(ftgInPoly(x,y,P))n++});return n}
+ var keep=frags.filter(function(f){var mx=(f.a.x+f.b.x)/2,my=(f.a.y+f.b.y)/2,dx=f.b.x-f.a.x,dy=f.b.y-f.a.y,L=Math.hypot(dx,dy)||1;
+  var nx=-dy/L,ny=dx/L,eps=0.003;return cov(mx+nx*eps,my+ny*eps)>=1&&cov(mx-nx*eps,my-ny*eps)===0});
+ if(!keep.length)return src.slice();
+ var used=keep.map(function(){return false}),loops=[];
+ function findFrom(x,y){var k=ftgKeyXY(x,y);for(var i=0;i<keep.length;i++)if(!used[i]&&ftgKeyXY(keep[i].a.x,keep[i].a.y)===k)return i;return -1}
+ for(var s=0;s<keep.length;s++){if(used[s])continue;var loop=[],cur=s,guard=0,startK=ftgKeyXY(keep[s].a.x,keep[s].a.y);
+  while(cur>=0&&!used[cur]&&guard++<8000){used[cur]=true;loop.push(keep[cur].a);var endK=ftgKeyXY(keep[cur].b.x,keep[cur].b.y);
+   if(endK===startK){cur=-1;break}cur=findFrom(keep[cur].b.x,keep[cur].b.y)}
+  if(loop.length>=3){var area=ftgArea(loop);if(area>1e-6)loops.push(loop)}}
+ return loops.length?loops:src.slice()}
+function ftgBoxPoly(x,y,w,d,rot){var a=(rot||0)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a),hw=w/2,hd=d/2;
+ return [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(function(p){return {x:x+p[0]*cs-p[1]*sn,y:y+p[0]*sn+p[1]*cs}})}
+function ftgEwSolids(){var out=[];
+ function add(P){P=ftgClosePoly(P);if(P.length>=3)out.push(P)}
+ if(typeof ftgPlanItems==="function")ftgPlanItems().forEach(function(it){add(it.poly)});
+ if(typeof ftgViewOn==="function"&&ftgViewOn()&&typeof S!=="undefined"){
+  (S.segs||[]).forEach(function(s){add(typeof wallPoly==="function"?wallPoly(s):null)});
+  (S.cols||[]).forEach(function(c){add(typeof colPoly==="function"?colPoly(c):null)});
+  (S.beams||[]).forEach(function(m){add(typeof beamPoly==="function"?beamPoly(m):null)});
+  (S.rails||[]).forEach(function(m){add(typeof beamPoly==="function"?beamPoly({a:m.a,b:m.b,w:m.w||3}):null)});
+  (S.furn||[]).forEach(function(f){if(typeof fdims==="function"&&typeof fXform==="function"){var D=fdims(f),X=fXform(f);add([X(-D.w/2,-D.d/2),X(D.w/2,-D.d/2),X(D.w/2,D.d/2),X(-D.w/2,D.d/2)])}
+   else add(ftgBoxPoly(f.x,f.y,(f.w||3),(f.d||f.h||2),f.rot))});
+  (S.stairs||[]).forEach(function(st){if(typeof stairPts==="function")add(stairPts(st));else if(st.pts)add(st.pts)});
+  (S.kcs||[]).forEach(function(c){if(typeof kcPoly==="function")add(kcPoly(c))})}
+ return out}
+function ftgEwLoops(){var solids=ftgEwSolids();if(!solids.length)return [];
+ var merged=ftgPolyUnion(solids);return merged.map(function(P){return ftgPolyOff(P,FTG_EW_OFF)}).filter(function(P){return P&&P.length>=3})}
 function ftgPlanItems(){var cols=ftgPlanCols(),FT=typeof ftgTypes==="function"?ftgTypes(cols):[],CT=typeof colTypes==="function"?colTypes(cols):[];
  return cols.map(function(c,i){var f=typeof ftgOf==="function"?ftgOf(c):{w:4,l:4,t:1.5,dep:5};
   var poly=typeof ftgPoly==="function"?ftgPoly(c):null;
   if(!poly){var hw=f.w/2,hl=f.l/2;poly=[{x:c.x-hw,y:c.y-hl},{x:c.x+hw,y:c.y-hl},{x:c.x+hw,y:c.y+hl},{x:c.x-hw,y:c.y+hl}]}
-  return {c:c,f:f,poly:poly,mark:(typeof markOf==="function"&&FT.length)?markOf(FT,c):("F"+(i+1)),
+  var ew=ftgEwPoly(poly);
+  return {c:c,f:f,poly:poly,ew:ew,mark:(typeof markOf==="function"&&FT.length)?markOf(FT,c):("F"+(i+1)),
    colMark:(typeof markOf==="function"&&CT.length)?markOf(CT,c):("C"+(i+1)),cx:c.x,cy:c.y}})}
+function ftgSnapR(){return typeof snapR==="function"?snapR()*1.3:0.5}
+var FTG_SNAP_PRI={"ftg-pt":0,"ew-pt":0,"col-pt":0,"pt":0,"beam":0,"grid":1,"ftg-mid":2,"ew-mid":2,"beam-mid":2,"ftg-c":3,"col":3,"ftg-edge":4,"ew-edge":4};
+function ftgSnapPri(kind){return FTG_SNAP_PRI[kind]!=null?FTG_SNAP_PRI[kind]:5}
 function ftgSnapPts(){var out=[],seen={};
- function add(x,y,kind){var k=Math.round(x*96)+","+Math.round(y*96);if(seen[k])return;seen[k]=1;out.push({x:x,y:y,snap:kind||"ftg"})}
- ftgPlanItems().forEach(function(it){var P=it.poly||[];add(it.cx,it.cy,"ftg-c");
-  P.forEach(function(p){add(p.x,p.y,"ftg-pt")});
-  for(var i=0;i<P.length;i++){var a=P[i],b=P[(i+1)%P.length];add((a.x+b.x)/2,(a.y+b.y)/2,"ftg-mid")}});
+ function add(x,y,kind){if(!isFinite(x)||!isFinite(y))return;var k=kind+"@"+Math.round(x*1e6)+","+Math.round(y*1e6);if(seen[k])return;seen[k]=1;out.push({x:x,y:y,snap:kind||"ftg"})}
+ function addPoly(P,ptk,midk){P=P||[];P.forEach(function(p){add(p.x,p.y,ptk)});for(var i=0;i<P.length;i++){var a=P[i],b=P[(i+1)%P.length];add((a.x+b.x)/2,(a.y+b.y)/2,midk)}}
+ ftgPlanItems().forEach(function(it){
+  addPoly(it.poly,"ftg-pt","ftg-mid");
+  add(it.cx,it.cy,"ftg-c");
+  if(typeof colPoly==="function"&&it.c)colPoly(it.c).forEach(function(p){add(p.x,p.y,"col-pt")})});
+ ftgEwLoops().forEach(function(P){addPoly(P,"ew-pt","ew-mid")});
+ var cols=ftgPlanCols();
+ if(typeof autoGrid==="function"&&cols.length){var G=autoGrid(cols);if(G)G.V.forEach(function(v){G.H.forEach(function(h){add(v.v,h.v,"grid")})})}
+ if(typeof gridXs==="function")gridXs().forEach(function(p){add(p.x,p.y,"grid")});
  return out}
-function ftgSnapAt(w,R){R=R==null?(typeof snapR==="function"?snapR()*1.3:0.5):R;var best=null,bd=R;
- ftgSnapPts().forEach(function(p){var d=Math.hypot(p.x-w.x,p.y-w.y);if(d<bd){bd=d;best=p}});return best}
+function ftgEdgeHit(polys,w,R,kind){R=R==null?ftgSnapR():R;var best=null,bd=R;
+ (polys||[]).forEach(function(P){P=P||[];for(var i=0;i<P.length;i++){var a=P[i],b=P[(i+1)%P.length],q=typeof projSeg==="function"?projSeg(w.x,w.y,a,b):null;
+  if(!q||!(q.t>0.02&&q.t<0.98)||q.d>=bd)continue;bd=q.d;best={x:q.x,y:q.y,snap:kind||"ftg-edge"}}});
+ return best}
+function ftgSnapEdges(w,R){R=R==null?ftgSnapR():R;
+ var ew=ftgEdgeHit(ftgEwLoops(),w,R,"ew-edge");
+ var ft=ftgEdgeHit(ftgPlanItems().map(function(it){return it.poly}),w,R,"ftg-edge");
+ if(ew&&ft)return ftgSnapPri(ew.snap)<=ftgSnapPri(ft.snap)&&Math.hypot(ew.x-w.x,ew.y-w.y)<=Math.hypot(ft.x-w.x,ft.y-w.y)?ew:ft;
+ return ew||ft}
+function ftgSnapPick(pts,w,R){R=R==null?ftgSnapR():R;var best=null,bp=99,bd=R;
+ (pts||[]).forEach(function(p){var d=Math.hypot(p.x-w.x,p.y-w.y);if(d>R)return;var pri=ftgSnapPri(p.snap);if(pri<bp||(pri===bp&&d<bd)){bp=pri;bd=d;best=p}});
+ return best}
+function ftgSnapAt(w,R){R=R==null?ftgSnapR():R;var best=ftgSnapPick(ftgSnapPts(),w,R);if(best)return {x:best.x,y:best.y,snap:best.snap};return ftgSnapEdges(w,R)}
+function fdnSnapMerge(w,opt,origFn){opt=opt||{};
+ var orig=origFn?origFn.call(this,w,opt):null;
+ if(!(ftgViewOn()||(typeof fndViewOn==="function"&&fndViewOn())))return orig;
+ var R=typeof snapR==="function"?snapR()*1.3:ftgSnapR(),extras=ftgSnapPts();
+ (S.pts||[]).forEach(function(p){extras.push({x:p.x,y:p.y,snap:"pt"})});
+ (S.beams||[]).forEach(function(m){if(!m||!m.a||!m.b)return;extras.push({x:m.a.x,y:m.a.y,snap:"beam"},{x:m.b.x,y:m.b.y,snap:"beam"},{x:(m.a.x+m.b.x)/2,y:(m.a.y+m.b.y)/2,snap:"beam-mid"})});
+ var vert=ftgSnapPick(extras,w,R);
+ if(vert&&ftgSnapPri(vert.snap)<=1)return {x:vert.x,y:vert.y,snap:vert.snap};
+ if(orig&&orig.snap)return orig;
+ var edge=ftgSnapEdges(w,R);if(edge)return edge;
+ if(vert)return {x:vert.x,y:vert.y,snap:vert.snap};
+ return orig}
+function ftgSnapKindVert(k){return k==="ftg-pt"||k==="ew-pt"||k==="col-pt"||k==="pt"||k==="beam"||k==="grid"}
+function drawFtgSnapMark(p){p=p||(typeof UI!=="undefined"?UI.snapHover:null);if(!p||!g||typeof w2s!=="function")return;
+ var q=w2s(p.x,p.y),vert=ftgSnapKindVert(p.snap);
+ g.save();g.beginPath();if(vert||!p.snap)g.arc(q.x,q.y,10,0,7);else g.rect(q.x-8,q.y-8,16,16);g.strokeStyle="#1c7c43";g.lineWidth=2.5;g.stroke();g.restore()}
+function ftgHoverSnap(){if(!(ftgViewOn()||(typeof fndViewOn==="function"&&fndViewOn()))||!UI||!UI.ptr||!UI.ptr.w||typeof snapPick!=="function")return;
+ var p=snapPick(UI.ptr.w),next=p&&p.snap?{x:p.x,y:p.y,snap:p.snap}:null,k=next?next.snap+"@"+next.x+","+next.y:"";
+ if(k!==UI._snapHoverK){UI._snapHoverK=k;UI.snapHover=next;if(!GS&&typeof render==="function")render()}}
+function ftgInside(x,y,P){if(typeof inPoly==="function")return inPoly(x,y,P);var c=false;if(!P)return false;
+ for(var i=0,j=P.length-1;i<P.length;j=i++){var a=P[i],b=P[j];if(((a.y>y)!==(b.y>y))&&(x<(b.x-a.x)*(y-a.y)/(b.y-a.y)+a.x))c=!c}return c}
+function ftgEdgeDist(w,P){var ed=Infinity;if(!P)return ed;
+ for(var i=0;i<P.length;i++){var q=typeof projSeg==="function"?projSeg(w.x,w.y,P[i],P[(i+1)%P.length]):null;if(q&&q.d<ed)ed=q.d}
+ return ed}
+function ftgEwHitAt(w,R){R=R==null?(typeof snapR==="function"?snapR()*1.4:0.5):R;
+ var solids=ftgEwSolids();if(solids.some(function(P){return ftgInside(w.x,w.y,P)}))return null;
+ if(typeof roomsInfo==="function"){var RI=roomsInfo();if(RI&&RI.faces&&RI.faces.some(function(f){return f.pts&&ftgInside(w.x,w.y,f.pts)}))return null}
+ var loops=ftgEwLoops(),best=null,bd=Math.max(R,FTG_EW_OFF+0.35);
+ loops.forEach(function(P,id){var ed=ftgEdgeDist(w,P);if(!(ed<=R||(ftgInside(w.x,w.y,P)&&ed<=FTG_EW_OFF+0.35)))return;if(ed<bd){bd=ed;best={k:"ew",id:id}}});
+ return best}
+function ftgHitAt(w,R){return ftgEwHitAt(w,R)}
+function ftgEwById(id){var L=ftgEwLoops();return L[id]?{id:id,k:"ew",ew:1,poly:L[id]}:null}
 function setFtgView(on){if(typeof UI==="undefined")return;on=!!on;
- if(on){if(UI._ftgBack==null&&typeof S!=="undefined")UI._ftgBack=S.cur;UI.ftgView=true;UI.sel=[];UI.pick=null;
+ if(on){if(UI._ftgBack==null&&typeof S!=="undefined")UI._ftgBack=S.cur;UI.ftgView=true;UI.sel=[];UI.pick=null;UI.snapHover=null;
   if(typeof S!=="undefined"&&S.cur!==0){S.cur=0;if(typeof changed==="function")changed()}
   if(UI.clean&&typeof setClean==="function")setClean(false)}
- else{UI.ftgView=false;var back=UI._ftgBack;UI._ftgBack=null;
-  if(back!=null&&typeof S!=="undefined"&&back!==S.cur&&typeof setLevel==="function"){/* leave via floor chip uses setLevel */}}
+ else{UI.ftgView=false;UI._ftgBack=null;UI.snapHover=null}
  if(typeof updLevelBadge==="function")updLevelBadge();if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}
-function paintFtgView(){if(!g)return;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle="#ffffff";g.fillRect(0,0,CW,CH);
- if(typeof drawGrid==="function")drawGrid();
- var items=ftgPlanItems(),cols=ftgPlanCols();
+function paintFtgEwLoops(loops,selId){if(!g)return;loops=loops||ftgEwLoops();
+ loops.forEach(function(P,id){if(!P||!P.length)return;var on=selId!=null&&id===selId;
+  g.beginPath();P.forEach(function(p,i){var q=w2s(p.x,p.y);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();
+  if(on){g.fillStyle="rgba(180,83,9,.10)";g.fill()}
+  g.strokeStyle=on?"#ea580c":FTG_EW_COL;g.lineWidth=on?2.6:1.5;g.setLineDash(on?[10,4]:[8,5]);g.stroke();g.setLineDash([])})}
+function paintFtgLegend(){if(!g)return;var x=16,y=(typeof CH==="number"?CH:400)-28;
+ g.save();g.lineWidth=2;g.setLineDash([]);g.strokeStyle="#334155";g.beginPath();g.moveTo(x,y);g.lineTo(x+22,y);g.stroke();
+ g.fillStyle="#334155";g.font="600 11px Roboto,Arial";g.textAlign="left";g.textBaseline="middle";g.fillText("Footing",x+28,y);
+ g.setLineDash([7,4]);g.strokeStyle=FTG_EW_COL;g.beginPath();g.moveTo(x+92,y);g.lineTo(x+114,y);g.stroke();g.setLineDash([]);
+ g.fillStyle=FTG_EW_COL;g.fillText("EW +1′",x+120,y);g.restore()}
+function paintFtgRefLayer(){if(!g)return;
+ var items=ftgPlanItems(),cols=ftgPlanCols(),selEw=null;
+ (UI.sel||[]).forEach(function(r){if(r.k==="ew")selEw=r.id});
  if(typeof autoGrid==="function"&&cols.length){var G=autoGrid(cols);
   if(G&&g){g.save();g.strokeStyle="rgba(14,116,144,.75)";g.lineWidth=1;g.setLineDash([12,4,3,4]);
    function L(a,b){var p=w2s(a.x,a.y),q=w2s(b.x,b.y);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}
    function bub(c,t){var q=w2s(c.x,c.y);g.setLineDash([]);g.beginPath();g.arc(q.x,q.y,12,0,7);g.fillStyle="#fff";g.fill();g.strokeStyle="#0e7490";g.lineWidth=1.5;g.stroke();g.fillStyle="#0e7490";g.font="bold 12px Roboto,Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(t,q.x,q.y+0.5);g.setLineDash([12,4,3,4])}
    var r=24/V.s;G.V.forEach(function(l){L({x:l.v,y:G.y0},{x:l.v,y:G.y1})});G.H.forEach(function(l){L({x:G.x0,y:l.v},{x:G.x1,y:l.v})});
    G.V.forEach(function(l){bub({x:l.v,y:G.y0-r/2},l.n)});G.H.forEach(function(l){bub({x:G.x0-r/2,y:l.v},l.n)});g.restore()}}
+ paintFtgEwLoops(null,selEw);
  items.forEach(function(it){var P=it.poly;g.beginPath();P.forEach(function(p,i){var q=w2s(p.x,p.y);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();
   g.fillStyle="#e2e8f0";g.fill();g.strokeStyle="#334155";g.lineWidth=1.6;g.setLineDash([]);g.stroke()});
  if(typeof visOn!=="function"||visOn("cols"))items.forEach(function(it){var P=typeof colPoly==="function"?colPoly(it.c):[];if(!P.length)return;
@@ -6927,25 +7074,50 @@ function paintFtgView(){if(!g)return;g.setTransform(DPR,0,0,DPR,0,0);g.fillStyle
   var tm=w2s(it.cx,top),bm=w2s(it.cx,bot),sz=(typeof fi==="function"?fi(it.f.w):it.f.w)+" × "+(typeof fi==="function"?fi(it.f.l):it.f.l);
   g.font="bold 13px Roboto,Arial";g.fillStyle="#0f172a";g.strokeStyle="rgba(255,255,255,.92)";g.lineWidth=4;g.strokeText(it.mark,tm.x,tm.y-12);g.fillText(it.mark,tm.x,tm.y-12);
   g.font="600 11px Roboto,Arial";g.fillStyle="#334155";g.strokeText(sz,bm.x,bm.y+12);g.fillText(sz,bm.x,bm.y+12)});
- g.restore();if(typeof scaleBar==="function")scaleBar();
- var inf=typeof $==="function"?$("info"):null;if(inf)inf.innerHTML=items.length?(items.length+" footing"+(items.length>1?"s":"")+" · tap a pit · Coordinate Picker works here"):"Place columns on Ground Floor — footings follow them";
- if(!items.length){g.font="600 14px Roboto,Arial";g.fillStyle="#64748b";g.textAlign="center";g.fillText("Place columns on Ground Floor — footings follow them",CW/2,CH/2)}}
-function ftgFitPts(){var out=[];ftgPlanItems().forEach(function(it){(it.poly||[]).forEach(function(p){out.push(p)});out.push({x:it.cx,y:it.cy})});return out}
+ g.restore()}
+function ftgFitPts(){var out=[];ftgPlanItems().forEach(function(it){(it.poly||[]).forEach(function(p){out.push(p)});out.push({x:it.cx,y:it.cy})});
+ ftgEwLoops().forEach(function(P){P.forEach(function(p){out.push(p)})});
+ (S.pts||[]).forEach(function(p){out.push(p)});
+ (S.cols||[]).forEach(function(c){out.push({x:c.x,y:c.y})});
+ (S.beams||[]).forEach(function(m){if(m&&m.a)out.push(m.a);if(m&&m.b)out.push(m.b)});
+ return out}
 function ftgLvChipsHTML(){if(!S||!S.L)return "";
- return S.L.map(function(L,i){return '<button class="cb lvb'+(!UI.ftgView&&S.cur===i?' on':'')+'" data-c="lv:'+i+'" title="Level '+(typeof lvl==="function"?lvl(typeof lvElev==="function"?lvElev(i):i):i)+'"><span>'+esc(L.name)+'</span></button>'}).join("")+
-  '<button class="cb lvb'+(UI.ftgView?' on':'')+'" data-c="lv:ftg" title="Foundation / footing plan"><span>Footing</span></button>'}
+ var fnd=typeof UI!=="undefined"&&(UI.fndView==="gb"||UI.fndView==="pb");
+ return S.L.map(function(L,i){return '<button class="cb lvb'+(!UI.ftgView&&!fnd&&S.cur===i?' on':'')+'" data-c="lv:'+i+'" title="Level '+(typeof lvl==="function"?lvl(typeof lvElev==="function"?lvElev(i):i):i)+'"><span>'+esc(L.name)+'</span></button>'}).join("")+
+  '<button class="cb lvb'+(UI.ftgView?' on':'')+'" data-c="lv:ftg" title="Foundation / footing plan"><span>Footing</span></button>'+
+  '<button class="cb lvb'+(fnd&&UI.fndView==="gb"?' on':'')+'" data-c="lv:gb" title="Grade beam layout (editable)"><span>Grade Beam</span></button>'+
+  '<button class="cb lvb'+(fnd&&UI.fndView==="pb"?' on':'')+'" data-c="lv:pb" title="Plinth beam layout (editable — same data as S106)"><span>Plinth Beam</span></button>'}
 
-if(typeof HINTS==="object")Object.assign(HINTS,{ftgview:"Footing view · footings on columns with sizes, marks and grids · Coordinate Picker works here"});
-if(typeof setLevel==="function"){var _fvSetLevel=setLevel;setLevel=function(i){if(typeof UI!=="undefined"){UI.ftgView=false;UI._ftgBack=null}return _fvSetLevel.apply(this,arguments)}}
-if(typeof setClean==="function"){var _fvSetClean=setClean;setClean=function(on){if(on&&typeof UI!=="undefined"){UI.ftgView=false;UI._ftgBack=null}return _fvSetClean.apply(this,arguments)}}
+if(typeof HINTS==="object")Object.assign(HINTS,{ftgview:"Footing view · full drawing on the foundation level · dashed outline is excavation (EW +1′) · snaps to corners · Coordinate Picker works here"});
+if(typeof setLevel==="function"){var _fvSetLevel=setLevel;setLevel=function(i){if(typeof UI!=="undefined"){UI.ftgView=false;UI._ftgBack=null;UI.snapHover=null}return _fvSetLevel.apply(this,arguments)}}
+if(typeof setClean==="function"){var _fvSetClean=setClean;setClean=function(on){if(on&&typeof UI!=="undefined"){UI.ftgView=false;UI._ftgBack=null;UI.snapHover=null}return _fvSetClean.apply(this,arguments)}}
 if(typeof updLevelBadge==="function"){var _fvBadge=updLevelBadge;updLevelBadge=function(){_fvBadge.apply(this,arguments);if(ftgViewOn()){var b=typeof $==="function"?$("lvBadge"):null;if(b)b.textContent="Footing"}}}
-if(typeof paint==="function"){var _fvPaint=paint;paint=function(){if(ftgViewOn()&&!(UI&&UI.clean)){try{paintFtgView();if(typeof drawSelCanvas==="function")drawSelCanvas()}catch(e){_fvPaint.apply(this,arguments)}return}_fvPaint.apply(this,arguments)}}
-if(typeof snapPick==="function"){var _fvSnap=snapPick;snapPick=function(w,opt){if(ftgViewOn()){var h=ftgSnapAt(w);if(h)return h;var gs=typeof gsnap==="function"?gsnap:function(v){return Math.round(v*96)/96};return {x:gs(w.x),y:gs(w.y)}}return _fvSnap.apply(this,arguments)}}
-if(typeof hitOne==="function"){var _fvHit=hitOne;hitOne=function(w){if(ftgViewOn()){var R=(typeof snapR==="function"?snapR():0.5)*1.4,best=null,bd=R;
-  ftgPlanItems().forEach(function(it){var d=(typeof inPoly==="function"&&inPoly(w.x,w.y,it.poly))?0:Math.hypot(it.cx-w.x,it.cy-w.y);if(d<bd){bd=d;best={k:"col",id:it.c.id}}});
-  return best}return _fvHit.apply(this,arguments)}}
+if(typeof drawUnderlay==="function"){var _fvDU=drawUnderlay;drawUnderlay=function(){if(ftgViewOn()&&!(UI&&UI.clean)){paintFtgRefLayer();return}return _fvDU.apply(this,arguments)}}
+function ftgSelEwId(){var id=null;(UI.sel||[]).forEach(function(r){if(r.k==="ew")id=r.id});return id}
+if(typeof updInfo==="function"){var _fvInfo=updInfo;updInfo=function(RI){if(ftgViewOn()&&!(UI&&UI.clean)){var id=ftgSelEwId(),inf=typeof $==="function"?$("info"):null,loop=id!=null?ftgEwLoops()[id]:null;
+  if(inf&&loop){inf.innerHTML=ftgEwLabel({poly:loop});return}}return _fvInfo.apply(this,arguments)}}
+if(typeof paint==="function"){var _fvPaint=paint;paint=function(){_fvPaint.apply(this,arguments);
+ if(!(ftgViewOn()&&!(UI&&UI.clean)))return;
+ try{drawFtgSnapMark();paintFtgLegend();
+  var id=ftgSelEwId(),inf=typeof $==="function"?$("info"):null,loop=id!=null?ftgEwLoops()[id]:null;
+  if(inf&&loop)inf.innerHTML=ftgEwLabel({poly:loop});
+ }catch(e){}}}
+if(typeof snapPick==="function"){var _fvSnap=snapPick;snapPick=function(w,opt){return fdnSnapMerge(w,opt,function(a,b){return _fvSnap.call(this,a,b)})}}
+if(typeof onMove==="function"){var _fvMove=onMove;onMove=function(e){var r=_fvMove.apply(this,arguments);try{ftgHoverSnap()}catch(err){}return r}}
+if(typeof hitOne==="function"){var _fvHit=hitOne;hitOne=function(w){if(!ftgViewOn())return _fvHit.apply(this,arguments);
+ var obj=_fvHit.apply(this,arguments);if(obj)return obj;return ftgEwHitAt(w)}}
+if(typeof elGet==="function"){var _fvElGet=elGet;elGet=function(r){if(r&&r.k==="ew")return ftgEwById(r.id);return _fvElGet.apply(this,arguments)}}
+if(typeof elPts==="function"){var _fvElPts=elPts;elPts=function(r){if(r&&r.k==="ew"){var it=ftgEwById(r.id);return it&&it.poly?it.poly:[]}return _fvElPts.apply(this,arguments)}}
+if(typeof drawSelCanvas==="function"){var _fvSelDraw=drawSelCanvas;drawSelCanvas=function(){var hide=ftgViewOn()?(UI.sel||[]).filter(function(r){return r.k==="ew"}):[],keep=UI.sel;
+  if(hide.length){UI.sel=keep.filter(function(r){return r.k!=="ew"});try{_fvSelDraw.apply(this,arguments)}finally{UI.sel=keep}}else _fvSelDraw.apply(this,arguments);
+  if(!ftgViewOn()||!g||!hide.length)return;
+  hide.forEach(function(r){var it=ftgEwById(r.id);if(!it||!it.poly)return;g.save();g.beginPath();it.poly.forEach(function(p,i){var q=w2s(p.x,p.y);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();
+   g.fillStyle="rgba(234,88,12,.18)";g.fill();g.strokeStyle="#ea580c";g.lineWidth=3;g.setLineDash([10,4]);g.stroke();g.setLineDash([]);g.restore()})}}
+if(typeof doDelete==="function"){var _fvDel=doDelete;doDelete=function(){if(ftgViewOn()&&(UI.sel||[]).length&&(UI.sel||[]).every(function(r){return r.k==="ew"})){toast("Earthwork border is computed (EW +1′) · not stored");return}
+  if(ftgViewOn())UI.sel=(UI.sel||[]).filter(function(r){return r.k!=="ew"});return _fvDel.apply(this,arguments)}}
 if(typeof fitAll==="function"){var _fvFit=fitAll;fitAll=function(){if(ftgViewOn()&&!(UI&&UI.clean)){var PTS=ftgFitPts();if(!PTS.length){if(typeof homeView==="function")homeView();if(typeof render==="function")render();return}
-  var mx=Infinity,my=Infinity,Mx=-Infinity,My=-Infinity;PTS.forEach(function(p){mx=Math.min(mx,p.x);my=Math.min(my,p.y);Mx=Math.max(Mx,p.x);My=Math.max(My,p.y)});
+  var mx=Infinity,my=Infinity,Mx=-Infinity,My=-Infinity;PTS.forEach(function(p){if(!p||!isFinite(+p.x))return;mx=Math.min(mx,p.x);my=Math.min(my,p.y);Mx=Math.max(Mx,p.x);My=Math.max(My,p.y)});
+  if(!isFinite(mx)){if(typeof homeView==="function")homeView();if(typeof render==="function")render();return}
   var w=Math.max(Mx-mx,4),h=Math.max(My-my,4),pad=72,tp=UI.noopt?0:48;V.s=clamp(Math.min((CW-2*pad)/w,(CH-2*pad-tp)/h),2,200);V.ox=CW/2-(mx+Mx)/2*V.s;V.oy=(CH+tp)/2-(my+My)/2*V.s;if(typeof render==="function")render();return}
   return _fvFit.apply(this,arguments)}}
 if(typeof updCtx==="function"){var _fvCtx=updCtx;updCtx=function(){_fvCtx.apply(this,arguments);var c=typeof $==="function"?$("ctx"):null;if(!c||!S||!S.L||(UI&&UI.clean))return;
@@ -6955,11 +7127,172 @@ if(typeof updCtx==="function"){var _fvCtx=updCtx;updCtx=function(){_fvCtx.apply(
  wrap.querySelectorAll("[data-c]").forEach(function(b){b.onclick=function(){ctxAction(b.dataset.c)}});
  if(ftgViewOn()){var hn=typeof $==="function"?$("hint"):null;if(hn)hn.textContent=HINTS.ftgview||"Footing view"}}}
 if(typeof ctxAction==="function"){var _fvAct=ctxAction;ctxAction=function(k){if(k==="lv:ftg"){setFtgView(true);if(typeof fitAll==="function")fitAll();toast("Footing view");return}
- if(k&&k.indexOf("lv:")===0){var i=+k.slice(3);if(typeof UI!=="undefined"){UI.ftgView=false;UI._ftgBack=null}if(typeof setLevel==="function")setLevel(i);if(typeof fitAll==="function")fitAll();return}
+ if(k&&k.indexOf("lv:")===0){var rest=k.slice(3);if(!/^\d+$/.test(rest))return _fvAct.apply(this,arguments);var i=+rest;if(typeof UI!=="undefined"){UI.ftgView=false;UI._ftgBack=null}if(typeof setLevel==="function")setLevel(i);if(typeof fitAll==="function")fitAll();return}
  return _fvAct.apply(this,arguments)}}
-if(typeof newDrawing==="function"){var _fvNew=newDrawing;newDrawing=function(){if(typeof UI!=="undefined"){UI.ftgView=false;UI._ftgBack=null}return _fvNew.apply(this,arguments)}}
+if(typeof newDrawing==="function"){var _fvNew=newDrawing;newDrawing=function(){if(typeof UI!=="undefined"){UI.ftgView=false;UI._ftgBack=null;UI.snapHover=null}return _fvNew.apply(this,arguments)}}
 
-if(typeof module!=="undefined"&&module.exports)module.exports={ftgViewOn:ftgViewOn,ftgPlanItems:ftgPlanItems,ftgSnapPts:ftgSnapPts,ftgSnapAt:ftgSnapAt,setFtgView:setFtgView,ftgLvChipsHTML:ftgLvChipsHTML,ftgPlanCols:ftgPlanCols};
+if(typeof module!=="undefined"&&module.exports)module.exports={ftgViewOn:ftgViewOn,ftgPlanItems:ftgPlanItems,ftgSnapPts:ftgSnapPts,ftgSnapAt:ftgSnapAt,ftgSnapPick:ftgSnapPick,ftgSnapPri:ftgSnapPri,ftgSnapR:ftgSnapR,setFtgView:setFtgView,ftgLvChipsHTML:ftgLvChipsHTML,ftgPlanCols:ftgPlanCols,drawFtgSnapMark:drawFtgSnapMark,ftgEwPoly:ftgEwPoly,ftgPolyOff:ftgPolyOff,ftgEwOff:ftgEwOff,ftgPolySize:ftgPolySize,ftgEwLabel:ftgEwLabel,ftgHitAt:ftgHitAt,ftgEwHitAt:ftgEwHitAt,ftgEwLoops:ftgEwLoops,ftgEwSolids:ftgEwSolids,ftgPolyUnion:ftgPolyUnion,fdnSnapMerge:fdnSnapMerge,FTG_EW_OFF:FTG_EW_OFF,FTG_EW_COL:FTG_EW_COL};
+
+/* ===== v2.1.9 Foundation host views: Footing / Grade Beam / Plinth Beam =====
+   S.fdn, S.gb, S.pb are full level-shaped objects (same keys as S.L[i]) stored on the
+   drawing root, NOT in S.L. Floor chips, sheets, 3D and Qty iterate S.L only.
+   While a host view is on, LVK getters on S (S.pts, S.segs, …) point at that object so
+   existing tools write there unchanged. Missing objects default to empty (old files).
+   Root S.gbeams / S.pbeams stay aliases of S.gb.beams / S.pb.beams for takeoff / S106. */
+var FND_NAME={gb:"Grade Beam",pb:"Plinth Beam",fdn:"Footing"};
+var FND_BLOCK={roof:1,grid:1,sec:1,bound:1};
+function fndViewOn(){return !!(typeof UI!=="undefined"&&(UI.fndView==="gb"||UI.fndView==="pb"))}
+function fndKind(){return fndViewOn()?UI.fndView:null}
+function fndTitle(){return FND_NAME[fndKind()]||""}
+function fdnHost(){if(typeof UI==="undefined")return null;if(UI.ftgView)return "fdn";if(UI.fndView==="gb")return "gb";if(UI.fndView==="pb")return "pb";return null}
+function fdnHostOn(){return !!fdnHost()}
+function fdnKeys(){return (typeof LVK!=="undefined"&&LVK.length)?LVK:["pts","segs","labels","ops","furn","cols","beams","dims","notes","spots","dlines","rails","stairs","kcs","dcircs"]}
+function fdnEmptyLevel(name){var L={id:0,name:name||"Footing",h:10,slab:5,ceil:9.5};fdnKeys().forEach(function(k){L[k]=[]});return L}
+function fdnNormLevel(L,name){if(!L||typeof L!=="object"||Array.isArray(L))L=fdnEmptyLevel(name);
+ fdnKeys().forEach(function(k){if(!Array.isArray(L[k]))L[k]=[]});
+ if(!L.name)L.name=name||"Footing";if(!(L.h>0))L.h=10;if(L.slab==null)L.slab=5;if(L.ceil==null)L.ceil=Math.max(7,L.h-0.5);return L}
+function fdnHasLevel(L){if(!L)return false;return fdnKeys().some(function(k){return L[k]&&L[k].length})}
+function fndEnsure(D){D=D||(typeof S!=="undefined"?S:null);if(!D)return D;
+ D.fdn=fdnNormLevel(D.fdn,"Footing");D.gb=fdnNormLevel(D.gb,"Grade Beam");D.pb=fdnNormLevel(D.pb,"Plinth Beam");
+ if(Array.isArray(D.gbeams)&&D.gbeams.length&&!(D.gb.beams&&D.gb.beams.length))D.gb.beams=D.gbeams;
+ if(Array.isArray(D.pbeams)&&D.pbeams.length&&!(D.pb.beams&&D.pb.beams.length))D.pb.beams=D.pbeams;
+ if(Array.isArray(D.gbdims)&&D.gbdims.length&&!(D.gb.dims&&D.gb.dims.length))D.gb.dims=D.gbdims;
+ if(Array.isArray(D.pbdims)&&D.pbdims.length&&!(D.pb.dims&&D.pb.dims.length))D.pb.dims=D.pbdims;
+ D.gbeams=D.gb.beams;D.pbeams=D.pb.beams;D.gbdims=D.gb.dims;D.pbdims=D.pb.dims;
+ return D}
+function fdnBind(D){D=fndEnsure(D);var key=fdnHost();if(!D||!key||!D[key])return fdnUnbind(D);
+ var src=D[key];
+ fdnKeys().forEach(function(k){Object.defineProperty(D,k,{configurable:true,enumerable:false,get:function(){return src[k]},set:function(v){src[k]=Array.isArray(v)?v:[]}})});
+ return D}
+function fdnUnbind(D){if(!D||!Array.isArray(D.L))return D;
+ fdnKeys().forEach(function(k){Object.defineProperty(D,k,{configurable:true,enumerable:false,get:function(){return D.L[D.cur][k]},set:function(v){D.L[D.cur][k]=v}})});
+ return D}
+function fndBind(D){return fdnBind(D)}
+function fndUnbind(D){return fdnUnbind(D)}
+function fndHasContent(D){D=D||(typeof S!=="undefined"?S:null);if(!D)return false;
+ return fdnHasLevel(D.fdn)||fdnHasLevel(D.gb)||fdnHasLevel(D.pb)||!!(D.gbeams&&D.gbeams.length)||!!(D.pbeams&&D.pbeams.length)}
+function fdnScanMaxId(D,mx){mx=mx||0;if(!D)return mx;
+ ["fdn","gb","pb"].forEach(function(key){var L=D[key];if(!L)return;fdnKeys().forEach(function(k){(L[k]||[]).forEach(function(x){if(x&&x.id>mx)mx=x.id})})});
+ return mx}
+function pbRunsAsBeams(){var pb=typeof pbCfg==="function"?pbCfg():{w:9,d:12},runs=typeof pbRuns==="function"?pbRuns(0):[];
+ return runs.map(function(m,i){return {id:-(i+1),a:{x:m.a.x,y:m.a.y},b:{x:m.b.x,y:m.b.y},w:pb.w,d:pb.d,L:m.L}})}
+function pbLayoutBeams(){fndEnsure();if(S.pb&&S.pb.beams&&S.pb.beams.length)return S.pb.beams;if(S.pbeams&&S.pbeams.length)return S.pbeams;return pbRunsAsBeams()}
+function fndSeedPBeams(){fndEnsure();if(S.pb.beams.length)return 0;var pb=typeof pbCfg==="function"?pbCfg():{w:9,d:12},runs=typeof pbRuns==="function"?pbRuns(0):[],n=0;
+ runs.forEach(function(m){if(!(m.L>=0.3))return;S.pb.beams.push({id:typeof nid==="function"?nid():(S.pb.beams.length+1),a:{x:m.a.x,y:m.a.y},b:{x:m.b.x,y:m.b.y},w:pb.w,d:pb.d,wov:1});n++});
+ S.pbeams=S.pb.beams;return n}
+function fndDefDepth(k){if(k==="gb")return 36;var p=typeof pbCfg==="function"?pbCfg():{d:12};return +p.d||12}
+function fndDefWidth(k){if(k==="pb"){var p=typeof pbCfg==="function"?pbCfg():{w:9};return +p.w||9}return 9}
+function fndExit(silent){if(typeof UI==="undefined")return;
+ var had=UI.fndView||UI.ftgView;UI.fndView=null;UI.ftgView=false;UI._ftgBack=null;
+ if(UI._fndBeamSz){UI.beamSz=UI._fndBeamSz;UI._fndBeamSz=null}
+ if(typeof S!=="undefined")fdnUnbind(S);UI.sel=[];UI.pick=null;UI.snapHover=null;
+ if(!silent&&had){if(typeof updLevelBadge==="function")updLevelBadge();if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}}
+function setFndView(kind,opt){opt=opt||{};if(typeof UI==="undefined")return;kind=kind==="gb"||kind==="pb"?kind:null;
+ if(!kind){fndExit(!!opt.silent);return}
+ UI.ftgView=false;UI._ftgBack=null;UI.sel=[];UI.pick=null;UI.chain=null;UI.chainFree=null;UI.snapHover=null;
+ UI.fndView=kind;
+ if(typeof S!=="undefined"){if(S.cur!==0)S.cur=0;fndEnsure(S);fdnBind(S);
+  if(kind==="pb"&&S.pb&&!S.pb.beams.length){if(typeof snapshot==="function")snapshot();fndSeedPBeams()}}
+ if(UI.clean&&typeof setClean==="function")setClean(false);
+ UI._fndBeamSz=UI.beamSz?UI.beamSz.slice():null;UI.beamSz=[fndDefWidth(kind),fndDefDepth(kind)];
+ if(typeof setTool==="function"&&(UI.tool==="roof"||UI.tool==="grid"||UI.tool==="sec"||UI.tool==="bound"||!UI.tool))setTool("beam");
+ if(typeof updLevelBadge==="function")updLevelBadge();if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}
+function fndRefPts(){var out=[],seen={};
+ function add(x,y,kind){if(!isFinite(x)||!isFinite(y))return;var k=kind+"@"+Math.round(x*1e6)+","+Math.round(y*1e6);if(seen[k])return;seen[k]=1;out.push({x:x,y:y,snap:kind||"col"})}
+ if(typeof ftgSnapPts==="function")ftgSnapPts().forEach(function(p){add(p.x,p.y,p.snap)});
+ (S.pts||[]).forEach(function(p){add(p.x,p.y,"pt")});
+ (S.beams||[]).forEach(function(m){add(m.a.x,m.a.y,"beam");add(m.b.x,m.b.y,"beam");add((m.a.x+m.b.x)/2,(m.a.y+m.b.y)/2,"beam-mid")});
+ return out}
+function fndSnapAt(w,R){R=R==null?(typeof ftgSnapR==="function"?ftgSnapR():(typeof snapR==="function"?snapR()*1.3:0.5)):R;
+ var pts=fndRefPts(),best=typeof ftgSnapPick==="function"?ftgSnapPick(pts,w,R):null;
+ if(best)return {x:best.x,y:best.y,snap:best.snap};
+ if(typeof ftgSnapEdges==="function"){var e=ftgSnapEdges(w,R);if(e)return e}
+ return null}
+function fndFitPts(){var out=[];
+ if(typeof ftgFitPts==="function")out=ftgFitPts();
+ (S.pts||[]).forEach(function(p){out.push(p)});
+ (S.cols||[]).forEach(function(c){out.push({x:c.x,y:c.y})});
+ (S.beams||[]).forEach(function(m){out.push(m.a,m.b)});
+ (S.dims||[]).forEach(function(m){if(m.a)out.push(m.a);if(m.b)out.push(m.b)});
+ return out}
+function paintFndRef(){if(!g)return;
+ var items=typeof ftgPlanItems==="function"?ftgPlanItems():[],cols=typeof ftgPlanCols==="function"?ftgPlanCols():((S.L[0]&&S.L[0].cols)||[]);
+ if(typeof autoGrid==="function"&&cols.length){var G=autoGrid(cols);
+  if(G){g.save();g.strokeStyle="rgba(148,163,184,.7)";g.lineWidth=1;g.setLineDash([10,4,2,4]);
+   function L(a,b){var p=w2s(a.x,a.y),q=w2s(b.x,b.y);g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);g.stroke()}
+   function bub(c,t){var q=w2s(c.x,c.y);g.setLineDash([]);g.beginPath();g.arc(q.x,q.y,11,0,7);g.fillStyle="rgba(255,255,255,.9)";g.fill();g.strokeStyle="#94a3b8";g.lineWidth=1.2;g.stroke();g.fillStyle="#64748b";g.font="bold 11px Roboto,Arial";g.textAlign="center";g.textBaseline="middle";g.fillText(t,q.x,q.y+0.5);g.setLineDash([10,4,2,4])}
+   var r=24/V.s;G.V.forEach(function(l){L({x:l.v,y:G.y0},{x:l.v,y:G.y1})});G.H.forEach(function(l){L({x:G.x0,y:l.v},{x:G.x1,y:l.v})});
+   G.V.forEach(function(l){bub({x:l.v,y:G.y0-r/2},l.n)});G.H.forEach(function(l){bub({x:G.x0-r/2,y:l.v},l.n)});g.restore()}}
+ g.save();g.globalAlpha=0.55;
+ items.forEach(function(it){var P=it.poly;if(!P||!P.length)return;g.beginPath();P.forEach(function(p,i){var q=w2s(p.x,p.y);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();
+  g.fillStyle="#e2e8f0";g.fill();g.strokeStyle="#94a3b8";g.lineWidth=1.2;g.setLineDash([5,4]);g.stroke();g.setLineDash([])});
+ items.forEach(function(it){var P=typeof colPoly==="function"?colPoly(it.c):[];if(!P.length)return;
+  g.beginPath();P.forEach(function(p,i){var q=w2s(p.x,p.y);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();g.fillStyle="#cbd5e1";g.fill();g.strokeStyle="#64748b";g.lineWidth=1;g.setLineDash([]);g.stroke()});
+ g.restore()}
+function fdnToolBlocked(t){return !!(t&&FND_BLOCK[t])}
+function fdnBlockHint(t){var nm=FND_NAME[fdnHost()]||"this view";
+ if(t==="roof")return "Roof is building-wide — not edited in "+nm;
+ if(t==="grid")return "Grids are drawing-wide (they would show on floor plans) — not placed in "+nm;
+ if(t==="sec")return "Section lines are drawing-wide — not placed in "+nm;
+ if(t==="bound")return "Site boundary is drawing-wide — not edited in "+nm;
+ return t+" is not available in "+nm}
+
+if(typeof HINTS==="object")Object.assign(HINTS,{
+ gbview:"Grade Beam · full drawing view (beams default 3'-0\" deep) · Ground Floor columns & footings are reference",
+ pbview:"Plinth Beam · same stored beams as S106 / takeoff · Ground Floor columns & footings are reference",
+ ftgview:"Footing view · full drawing on the foundation level · dashed outline is excavation (EW +1′) · Coordinate Picker works here"});
+if(typeof curLv==="function"){var _fdnCurLv=curLv;curLv=function(){var k=fdnHost();if(k&&typeof S!=="undefined"&&S[k])return S[k];return _fdnCurLv.apply(this,arguments)}}
+if(typeof withLevel==="function"){var _fdnWL=withLevel;withLevel=function(i,fn){var bound=fdnHost();if(bound&&typeof S!=="undefined")fdnUnbind(S);try{return _fdnWL(i,fn)}finally{if(bound&&typeof S!=="undefined")fdnBind(S)}}}
+if(typeof docify==="function"){var _fndDocify=docify;docify=function(D){D=_fndDocify.apply(this,arguments);fndEnsure(D);if(fdnHost())fdnBind(D);return D}}
+if(typeof setLevel==="function"){var _fndSetLevel=setLevel;setLevel=function(i){if(typeof UI!=="undefined"){UI.fndView=null;UI.ftgView=false;UI._ftgBack=null;UI._fndBeamSz=null;UI.snapHover=null;if(typeof S!=="undefined")fdnUnbind(S)}return _fndSetLevel.apply(this,arguments)}}
+if(typeof setFtgView==="function"){var _fndSetFtg=setFtgView;setFtgView=function(on){if(on){if(typeof UI!=="undefined"){UI.fndView=null;UI._fndBeamSz=null}if(typeof S!=="undefined")fdnUnbind(S)}
+  else if(typeof S!=="undefined")fdnUnbind(S);
+  var r=_fndSetFtg.apply(this,arguments);
+  if(on&&typeof S!=="undefined"){fndEnsure(S);if(S.cur!==0)S.cur=0;fdnBind(S)}
+  return r}}
+if(typeof setClean==="function"){var _fndSetClean=setClean;setClean=function(on){if(on)fndExit(true);return _fndSetClean.apply(this,arguments)}}
+if(typeof newDrawing==="function"){var _fndNew=newDrawing;newDrawing=function(){fndExit(true);return _fndNew.apply(this,arguments)}}
+if(typeof openDrawing==="function"){var _fndOpen=openDrawing;openDrawing=function(){fndExit(true);return _fndOpen.apply(this,arguments)}}
+if(typeof updLevelBadge==="function"){var _fndBadge=updLevelBadge;updLevelBadge=function(){_fndBadge.apply(this,arguments);var k=fdnHost();if(k){var b=typeof $==="function"?$("lvBadge"):null;if(b)b.textContent=FND_NAME[k]||k}}}
+if(typeof drawUnderlay==="function"){var _fndDU=drawUnderlay;drawUnderlay=function(){if(fndViewOn()&&!(UI&&UI.clean)){paintFndRef();return}return _fndDU.apply(this,arguments)}}
+if(typeof paint==="function"){var _fndPaint=paint;paint=function(){_fndPaint.apply(this,arguments);
+ if(fndViewOn()&&!(UI&&UI.clean)&&typeof drawFtgSnapMark==="function")drawFtgSnapMark()}}
+if(typeof snapPick==="function"){var _fndSnap=snapPick;snapPick=function(w,opt){if(typeof fdnSnapMerge==="function")return fdnSnapMerge(w,opt,function(a,b){return _fndSnap.call(this,a,b)});
+ if(fndViewOn()){var h=fndSnapAt(w);if(h)return {x:h.x,y:h.y,snap:h.snap}}return _fndSnap.apply(this,arguments)}}
+if(typeof fitAll==="function"){var _fndFit=fitAll;fitAll=function(){if(fdnHostOn()&&!(UI&&UI.clean)){var PTS=fndFitPts();if(!PTS.length){if(typeof homeView==="function")homeView();if(typeof render==="function")render();return}
+  var mx=Infinity,my=Infinity,Mx=-Infinity,My=-Infinity;PTS.forEach(function(p){if(!p||!isFinite(p.x))return;mx=Math.min(mx,p.x);my=Math.min(my,p.y);Mx=Math.max(Mx,p.x);My=Math.max(My,p.y)});
+  if(!isFinite(mx)){if(typeof homeView==="function")homeView();if(typeof render==="function")render();return}
+  var w=Math.max(Mx-mx,4),h=Math.max(My-my,4),pad=72,tp=UI.noopt?0:48;V.s=clamp(Math.min((CW-2*pad)/w,(CH-2*pad-tp)/h),2,200);V.ox=CW/2-(mx+Mx)/2*V.s;V.oy=(CH+tp)/2-(my+My)/2*V.s;if(typeof render==="function")render();return}
+  return _fndFit.apply(this,arguments)}}
+if(typeof updCtx==="function"){var _fndCtx=updCtx;updCtx=function(){_fndCtx.apply(this,arguments);if(!fndViewOn())return;
+ var hn=typeof $==="function"?$("hint"):null;if(hn)hn.textContent=HINTS[UI.fndView==="pb"?"pbview":"gbview"]||fndTitle()}}
+if(typeof ctxAction==="function"){var _fndAct=ctxAction;ctxAction=function(k){if(k==="lv:gb"){setFndView("gb");if(typeof fitAll==="function")fitAll();toast("Grade Beam view");return}
+ if(k==="lv:pb"){setFndView("pb");if(typeof fitAll==="function")fitAll();toast("Plinth Beam view");return}
+ return _fndAct.apply(this,arguments)}}
+if(typeof setTool==="function"){var _fndSetTool=setTool;setTool=function(t){if(fdnHostOn()&&fdnToolBlocked(t)){toast(fdnBlockHint(t));return}return _fndSetTool.call(this,t)}}
+if(typeof copyLevel==="function"){var _fndCopy=copyLevel;copyLevel=function(){if(fdnHostOn()){toast("Copy floor is for floor plans — switch to a floor chip first");return}return _fndCopy.apply(this,arguments)}}
+if(typeof beamDDef==="function"){var _fndBeamD=beamDDef;beamDDef=function(cb){if(fndViewOn()){var z=UI&&UI.beamSz,d=z&&+z[1];return d>0?d:fndDefDepth(UI.fndView)}return _fndBeamD.apply(this,arguments)}}
+if(typeof beamWidthAt==="function"){var _fndBeamW=beamWidthAt;beamWidthAt=function(a,b){if(fndViewOn()&&typeof beamManOn==="function"&&beamManOn())return _fndBeamW.apply(this,arguments);
+ if(UI&&UI.fndView==="pb"&&typeof beamManOn==="function"&&!beamManOn()){var wall=0;
+  if(typeof withLevel==="function"&&typeof wallThAlong==="function")wall=withLevel(0,function(){return wallThAlong(a,b)});
+  else if(typeof wallThAlong==="function")wall=wallThAlong(a,b);
+  return wall||fndDefWidth("pb")}
+ return _fndBeamW.apply(this,arguments)}}
+if(typeof buildSheetSet==="function"){var _fndBSS=buildSheetSet;buildSheetSet=function(){var k=fdnHost();if(k&&typeof S!=="undefined")fdnUnbind(S);try{return _fndBSS.apply(this,arguments)}finally{if(k&&typeof S!=="undefined")fdnBind(S)}}}
+if(typeof open3D==="function"){var _fnd3=open3D;open3D=function(){fndExit(true);return _fnd3.apply(this,arguments)}}
+if(typeof qtyBuild==="function"){var _fndQty=qtyBuild;qtyBuild=function(){if(typeof S!=="undefined")fndEnsure(S);var k=fdnHost();if(k&&typeof S!=="undefined")fdnUnbind(S);try{return _fndQty.apply(this,arguments)}finally{if(k&&typeof S!=="undefined")fdnBind(S)}}}
+if(typeof qtySteel==="function"){var _fndStl=qtySteel;qtySteel=function(){if(typeof S!=="undefined")fndEnsure(S);var k=fdnHost();if(k&&typeof S!=="undefined")fdnUnbind(S);try{return _fndStl.apply(this,arguments)}finally{if(k&&typeof S!=="undefined")fdnBind(S)}}}
+if(typeof autoBeams==="function"){var _fndAuto=autoBeams;autoBeams=function(){if(!fndViewOn())return _fndAuto.apply(this,arguments);
+ if(!S||!S.L||!S.L[0]||!S.L[0].segs||!S.L[0].segs.length){toast("Draw walls on Ground Floor first");return}
+ snapshot();var n=0,done={};
+ (S.L[0].segs||[]).forEach(function(s){var r=typeof wallRun==="function"?withLevel(0,function(){return wallRun(s)}):null;if(!r)return;var k=r.ids.slice().sort().join(",");if(done[k])return;done[k]=1;
+  var a=S.L[0].pts.filter(function(p){return p.id===r.a})[0],b=S.L[0].pts.filter(function(p){return p.id===r.b})[0];
+  if(!a||!b)return;
+  if(S.beams.some(function(m){return (Math.hypot(m.a.x-a.x,m.a.y-a.y)<0.1&&Math.hypot(m.b.x-b.x,m.b.y-b.y)<0.1)||(Math.hypot(m.a.x-b.x,m.a.y-b.y)<0.1&&Math.hypot(m.b.x-a.x,m.b.y-a.y)<0.1)}))return;
+  var bm=addBeam({x:a.x,y:a.y},{x:b.x,y:b.y});if(bm&&UI.fndView==="pb"&&!bm.wov){var p=pbCfg();bm.w=p.w;bm.d=p.d;bm.wov=1}n++});
+ changed();toast(n+" "+fndTitle().toLowerCase()+"s from Ground Floor walls")}}
+
+if(typeof module!=="undefined"&&module.exports)module.exports={fndViewOn:fndViewOn,fndKind:fndKind,fndTitle:fndTitle,fndEnsure:fndEnsure,fndBind:fndBind,fndUnbind:fndUnbind,fdnBind:fdnBind,fdnUnbind:fdnUnbind,fdnHost:fdnHost,fdnHostOn:fdnHostOn,fdnEmptyLevel:fdnEmptyLevel,fdnNormLevel:fdnNormLevel,fdnScanMaxId:fdnScanMaxId,fndHasContent:fndHasContent,pbRunsAsBeams:pbRunsAsBeams,pbLayoutBeams:pbLayoutBeams,fndSeedPBeams:fndSeedPBeams,setFndView:setFndView,fndExit:fndExit,fndRefPts:fndRefPts,fndSnapAt:fndSnapAt,fndFitPts:fndFitPts,fndDefDepth:fndDefDepth,fndDefWidth:fndDefWidth,fdnToolBlocked:fdnToolBlocked,FND_NAME:FND_NAME,FND_BLOCK:FND_BLOCK};
 
 /* ===== Coordinate Picker: R1–R3 markers + compact teal Coordinates overlay =====
    Stored once per drawing on S.meta.rp (not per level, not an element).
@@ -6985,12 +7318,16 @@ function rpShow(x,y){if(!rpReady()||typeof $!=="function")return;var el=$("refdi
  el.style.top=Math.max(8,scr.y)+"px";
  UI._rpAt={x:x,y:y};clearTimeout(rpShow._t);rpShow._t=setTimeout(rpHide,RP_TTL);if(typeof render==="function")render()}
 function rpOnWorld(x,y){if(!rpReady()||(UI&&(UI.clean||UI.elev))||x==null||y==null||!isFinite(x)||!isFinite(y))return;rpShow(x,y)}
-function rpPlaceRef(w){var p=typeof snapPick==="function"?snapPick(w):{x:w.x,y:w.y};var pts=rpPts().slice();
- if(pts.length>=3){toast("Coordinate Picker: R1–R3 already set · tap Clear to reset");if(typeof render==="function")render();return}
+function rpFndViewOn(){return (typeof ftgViewOn==="function"&&ftgViewOn())||(typeof fndViewOn==="function"&&fndViewOn())}
+function rpSnapAt(w){return typeof snapPick==="function"?snapPick(w):{x:w.x,y:w.y}}
+function rpShowSnapped(w){var p=rpSnapAt(w);rpOnWorld(p.x,p.y);return p}
+function rpPlaceRef(w){var p=rpSnapAt(w);var pts=rpPts().slice();
+ if(pts.length>=3){rpOnWorld(p.x,p.y);toast("Clear resets R1–R3");return p}
  if(typeof snapshot==="function")snapshot();
  pts.push({x:p.x,y:p.y});rpStore(pts);var n=pts.length;
  toast("R"+n+" set"+(p.snap?" (snapped to "+p.snap+")":"")+(n<3?" · tap R"+(n+1):" · place a corner to see distances"));
- if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}}
+ if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}
+ return p}
 var RP_PIN_DX=14,RP_PIN_DY=24,RP_PIN_R=12;
 function rpPinGeom(q){q=q||{x:0,y:0};return {tx:+q.x,ty:+q.y,hx:+q.x+RP_PIN_DX,hy:+q.y-RP_PIN_DY,r:RP_PIN_R}}
 function rpPinPath(P){var d=Math.hypot(P.tx-P.hx,P.ty-P.hy)||1,ang=Math.atan2(P.ty-P.hy,P.tx-P.hx),a=Math.acos(Math.min(0.999,P.r/d));
@@ -7013,13 +7350,16 @@ function rpStatus(){var n=rpPts().length;return n>=3?"R1 R2 R3":n===2?"R1 R2 · 
 if(typeof ICO==="object")Object.assign(ICO,{refpts:'<circle cx="6" cy="18" r="2.4"/><circle cx="12" cy="6" r="2.4"/><circle cx="19" cy="14" r="2.4"/><path d="M6 18 12 6M12 6l7 8" stroke-dasharray="2 2"/>'});
 if(typeof TD14==="object")Object.assign(TD14,{refpts:["Coordinate Picker","Pick up to 3 points (R1–R3). Placement clicks then show distance to each (compact Coordinates overlay, not in PDF).","refpts"]});
 if(typeof RLAB==="object")Object.assign(RLAB,{refpts:"Coordinate Picker"});
-if(typeof HINTS==="object")Object.assign(HINTS,{refpts:"Coordinate Picker: tap R1, then R2, then R3 · same points on every floor · snaps to corners, faces and grids · Clear resets · unit toggle is m / cm"});
+if(typeof HINTS==="object")Object.assign(HINTS,{refpts:"Coordinate Picker: tap R1, then R2, then R3 · when set, tap a point to see distances · Clear resets · unit toggle is m / cm"});
 if(typeof PANELS==="object"){PANELS.anno&&PANELS.anno[1]&&PANELS.anno[1].forEach(function(p){if(p[0]==="Dimension"&&p[2].indexOf("refpts")<0)p[2].push("refpts")});
  PANELS.modify&&PANELS.modify[1]&&PANELS.modify[1].forEach(function(p){if(p[0]==="Measure"&&p[2].indexOf("refpts")<0)p[2].push("refpts")});
  if(typeof panelTools==="function"){TABS={};Object.keys(PANELS).forEach(function(k){TABS[k]=[PANELS[k][0],panelTools(k)]})}}
 
 if(typeof toolTap==="function"){var _rpToolTap=toolTap;toolTap=function(w){if(UI.tool==="refpts"){rpPlaceRef(w);return true}return _rpToolTap.apply(this,arguments)}}
 if(typeof tapTool==="function"){var _rpTapTool=tapTool;tapTool=function(w){if(UI.tool==="refpts"){rpPlaceRef(w);return}_rpTapTool.apply(this,arguments);if(RP_PLACE[UI.tool]&&rpReady()){var p=typeof snapPick==="function"?snapPick(w):w;rpOnWorld(p.x,p.y)}}}
+if(typeof toolUp==="function"){var _rpToolUp=toolUp;toolUp=function(G,w){var r=_rpToolUp.apply(this,arguments);
+ if(r&&G&&G.kind==="boxsel"&&!G.moved&&rpReady()&&rpFndViewOn()&&UI&&UI.tool==="sel")rpShowSnapped(w);
+ return r}}
 if(typeof tapDraw==="function"){var _rpTapDraw=tapDraw;tapDraw=function(w){_rpTapDraw.apply(this,arguments);var p=UI.chainFree||(UI.chain&&typeof pt==="function"&&pt(UI.chain));if(p)rpOnWorld(p.x,p.y)}}
 if(typeof commitStroke==="function"){var _rpCommitStroke=commitStroke;commitStroke=function(start,pv){_rpCommitStroke.apply(this,arguments);var last=pv&&pv.length?pv[pv.length-1].b:start;if(last)rpOnWorld(last.x,last.y)}}
 if(typeof commitLine==="function"){var _rpCommitLine=commitLine;commitLine=function(t,a,b){_rpCommitLine.apply(this,arguments);if(b)rpOnWorld(b.x,b.y)}}
@@ -7037,8 +7377,8 @@ if(typeof ctxAction==="function"){var _rpCtxAction=ctxAction;ctxAction=function(
  return _rpCtxAction.apply(this,arguments)}}
 if(typeof newDrawing==="function"){var _rpNew=newDrawing;newDrawing=function(){rpHide();return _rpNew.apply(this,arguments)}}
 
-if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,rows:rpLabelRows,guides:rpGuides,pin:rpPinGeom,ftToM:rpFtToM,show:rpShow,hide:rpHide,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit}}
-if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpPinGeom:rpPinGeom,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL,RP_PIN_DX:RP_PIN_DX,RP_PIN_DY:RP_PIN_DY,RP_PIN_R:RP_PIN_R};
+if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,rows:rpLabelRows,guides:rpGuides,pin:rpPinGeom,ftToM:rpFtToM,show:rpShow,hide:rpHide,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit,place:rpPlaceRef}}
+if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpPinGeom:rpPinGeom,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,rpPlaceRef:rpPlaceRef,rpOnWorld:rpOnWorld,rpShowSnapped:rpShowSnapped,rpFndViewOn:rpFndViewOn,rpReady:rpReady,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL,RP_PIN_DX:RP_PIN_DX,RP_PIN_DY:RP_PIN_DY,RP_PIN_R:RP_PIN_R};
 
 /* ================= JK Sketch Plan Web - IFC / DXF import (parsers -> neutral model in feet) =================
    Model: {src, units, levels:[{name,elev,h,walls:[{a:{x,y},b:{x,y},th,h,name}],ops:[{x,y,w,h,sill,type,dk,name,host}]}], skipped:{reason:count}, notes:[]}
@@ -7424,7 +7764,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
    overwrite the same file), else a normal download. Open restores the drawing; Recent files keeps the last few in this browser. */
 var FIO={handle:null,hname:"",sig:null,MAXR:6};
 function fioSig(){try{return JSON.stringify(S)}catch(e){return ""}}
-function fioEmpty(){return !S.L.some(function(L){return LVK.some(function(k){return L[k]&&L[k].length})})}
+function fioEmpty(){return !S.L.some(function(L){return LVK.some(function(k){return L[k]&&L[k].length})})&&!(typeof fndHasContent==="function"?fndHasContent(S):(S.gbeams&&S.gbeams.length)||(S.pbeams&&S.pbeams.length)||(S.fdn&&Object.keys(S.fdn).length))}
 function fioDate(){var d=new Date();return String(d.getDate()).padStart(2,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+d.getFullYear()}
 function fioName(){var n=(S.meta.proj||S.meta.name||APP).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim().slice(0,60)||APP;
  n=n.replace(/\s*\d{1,2}-\d{1,2}-\d{4}(\s+\d{1,2}:\d{2})?$/,"").trim()||APP;return n+" "+fioDate()+".jksp"}
@@ -7448,12 +7788,13 @@ function fioParse(text){var o;try{o=JSON.parse(text)}catch(e){throw new Error("T
  var ok=Array.isArray(d.L)?d.L.every(function(L){return L&&Array.isArray(L.pts)&&Array.isArray(L.segs)}):(Array.isArray(d.pts)&&Array.isArray(d.segs));
  if(!ok)throw new Error("This file does not contain a "+APP+" drawing.");
  var D=JSON.parse(JSON.stringify(d));D.meta=Object.assign(blank().meta,D.meta||{});D=docify(D);if(!(D.nid>0))D.nid=1;
- var mx=0;D.L.forEach(function(L){LVK.forEach(function(k){(L[k]||[]).forEach(function(x){if(x&&x.id>mx)mx=x.id})})});if(D.nid<=mx)D.nid=mx+1;
+ var mx=0;D.L.forEach(function(L){LVK.forEach(function(k){(L[k]||[]).forEach(function(x){if(x&&x.id>mx)mx=x.id})})});
+ if(typeof fdnScanMaxId==="function")mx=fdnScanMaxId(D,mx);if(D.nid<=mx)D.nid=mx+1;
  return D}
 function fioConfirm(){if(fioEmpty())return true;if(FIO.sig&&FIO.sig===fioSig())return true;
  return confirm("Open this file and replace the drawing on screen?\n\nThe current drawing is not saved to a file. It stays in Menu > My drawings (saved in this browser).")}
 function fioLoad(text,name,handle){var D;try{D=fioParse(text)}catch(e){fioError(e.message,name);return false}
- if(!fioConfirm())return false;autosave();S=D;S.furn=S.furn||[];CURID="d"+Date.now().toString(36);UNDO=[];REDO=[];UI.chain=null;UI.chainFree=null;UI.sel=[];
+ if(!fioConfirm())return false;autosave();if(typeof fndExit==="function")fndExit(true);S=D;S.furn=S.furn||[];CURID="d"+Date.now().toString(36);UNDO=[];REDO=[];UI.chain=null;UI.chainFree=null;UI.sel=[];
  if(typeof setClean==="function")setClean(false);fitAll();changed();DIRTY=true;autosave();updTitle();FIO.handle=handle||null;fioRemember(name,text);fioDone(name,"Opened");updFileBadge();return true}
 function fioError(msg,name){modal('<div class="mt">Could not open file</div><div class="ms">'+esc(name||"")+'</div><p style="font-size:15px;line-height:1.45">'+esc(msg)+'<br>Your current drawing was not changed.</p><div class="row"><button class="bb ok" id="feOk">OK</button></div>',function(){$("feOk").onclick=closeModal})}
 async function fileOpen(){if(window.showOpenFilePicker&&!window.Android){try{var hs=await window.showOpenFilePicker({multiple:false,types:[{description:APP+" file",accept:{"application/json":[".jksp",".json"]}}]});

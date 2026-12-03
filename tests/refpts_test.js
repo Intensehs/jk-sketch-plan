@@ -57,5 +57,23 @@ rp.rpStore([]);
 eq("clear deletes meta.rp so old-style files stay clean",S.meta.rp==null,true);
 eq("name/other meta untouched",S.meta.name,"old");
 
+/* Fresh session: Picker tool + R1–R3 already set, tap shows distances (no Wall tool first). */
+global.UI={tool:"refpts",clean:false,elev:false,refUnit:"m"};
+global.toast=function(m){global._toast=m};
+global.snapPick=function(w){return {x:w.x,y:w.y}};
+global.CW=400;global.CH=400;
+global.w2s=function(x,y){return {x:x,y:y}};
+var el={style:{display:"none"},innerHTML:""};
+global.$=function(id){return id==="refdist"?el:{style:{},innerHTML:""}};
+global.render=function(){};
+rp.rpStore([{x:0,y:0},{x:10,y:0},{x:0,y:10}]);
+eq("fresh session three refs ready",rp.rpReady(),true);
+var got=rp.rpPlaceRef({x:3,y:4});
+eq("picker tap returns the point",got.x===3&&got.y===4,true);
+eq("does not add a 4th ref",rp.rpPts().length,3);
+eq("shows COORDINATES overlay",el.innerHTML.indexOf("COORDINATES")>=0,true);
+eq("metres 3 decimals for 3-4-5",el.innerHTML.indexOf("1.524 m")>=0,true);
+eq("Clear resets hint",/Clear resets/.test(global._toast||""),true);
+
 if(fails){console.error(fails+" failed");process.exit(1)}
 console.log("all passed");

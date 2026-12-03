@@ -1,6 +1,6 @@
 /* ================= v1.3 VIEWS: elevations N/S/E/W, sections, sheet set (PDF), multi-level 3D ================= */
 var PLH=1.5,MARKG=false;
-function levelPack(i){return withLevel(i,function(){var L=S.L[i],RI=roomsInfo(),dbl=S.meta.dbl,P={i:i,L:L,zb:lvElev(i),H:L.h,sl:(L.slab||5)/12,RI:RI,walls:[],stairs:stairsAll(RI),beams:S.beams.slice(),rails:S.rails.slice(),cols:(typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):S.cols.slice())};
+function levelPack(i){return withLevel(i,function(){var L=S.L[i],RI=roomsInfo(),dbl=S.meta.dbl,P={i:i,L:L,zb:lvElev(i),H:L.h,sl:(L.slab||5)/12,RI:RI,walls:[],stairs:stairsAll(RI),beams:(L.beams||[]).slice(),rails:S.rails.slice(),cols:(typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):S.cols.slice())};
  function ins(x,y){return RI.faces.some(function(f){return inPoly(x,y,f.pts)})}
  var opsBy={};S.ops.forEach(function(o){var G=opWorld(o);if(G)(opsBy[o.seg]=opsBy[o.seg]||[]).push({o:o,G:G})});
  S.segs.forEach(function(s){var a=pt(s.a),b=pt(s.b),Ln=segLen(s);if(Ln<0.05)return;var u={x:(b.x-a.x)/Ln,y:(b.y-a.y)/Ln},n={x:-u.y,y:u.x},m={x:(a.x+b.x)/2,y:(a.y+b.y)/2},i1=ins(m.x+n.x*0.35,m.y+n.y*0.35),i2=ins(m.x-n.x*0.35,m.y-n.y*0.35);

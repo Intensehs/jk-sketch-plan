@@ -44,6 +44,9 @@ has("Ground Floor chip",html.indexOf("Ground Floor")>=0);
 has("First Floor chip",html.indexOf("First Floor")>=0);
 has("Footing chip",html.indexOf("Footing")>=0);
 has("Footing chip on",html.indexOf('data-c="lv:ftg"')>=0&&html.indexOf("lvb on")>=0);
+has("Grade Beam chip",html.indexOf('data-c="lv:gb"')>=0);
+has("Plinth Beam chip",html.indexOf('data-c="lv:pb"')>=0);
+has("EW poly is 1ft outside", (function(){var ew=fv.ftgEwPoly(items[0].poly),bb=function(P){var x0=Infinity,x1=-Infinity;P.forEach(function(p){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x)});return x1-x0};return Math.abs(bb(ew)-bb(items[0].poly)-2)<1e-6})());
 
 var rp=require("../src/refpts.js");
 rp.rpStore([{x:10,y:20},{x:30,y:20},{x:10,y:40}]);
