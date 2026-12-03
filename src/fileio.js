@@ -3,7 +3,7 @@
    overwrite the same file), else a normal download. Open restores the drawing; Recent files keeps the last few in this browser. */
 var FIO={handle:null,hname:"",sig:null,MAXR:6};
 function fioSig(){try{return JSON.stringify(S)}catch(e){return ""}}
-function fioEmpty(){return !S.L.some(function(L){return LVK.some(function(k){return L[k]&&L[k].length})})}
+function fioEmpty(){return !S.L.some(function(L){return LVK.some(function(k){return L[k]&&L[k].length})})&&!(typeof fndHasContent==="function"?fndHasContent(S):(S.gbeams&&S.gbeams.length)||(S.pbeams&&S.pbeams.length)||(S.fdn&&Object.keys(S.fdn).length))}
 function fioDate(){var d=new Date();return String(d.getDate()).padStart(2,"0")+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+d.getFullYear()}
 function fioName(){var n=(S.meta.proj||S.meta.name||APP).replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim().slice(0,60)||APP;
  n=n.replace(/\s*\d{1,2}-\d{1,2}-\d{4}(\s+\d{1,2}:\d{2})?$/,"").trim()||APP;return n+" "+fioDate()+".jksp"}
@@ -27,12 +27,13 @@ function fioParse(text){var o;try{o=JSON.parse(text)}catch(e){throw new Error("T
  var ok=Array.isArray(d.L)?d.L.every(function(L){return L&&Array.isArray(L.pts)&&Array.isArray(L.segs)}):(Array.isArray(d.pts)&&Array.isArray(d.segs));
  if(!ok)throw new Error("This file does not contain a "+APP+" drawing.");
  var D=JSON.parse(JSON.stringify(d));D.meta=Object.assign(blank().meta,D.meta||{});D=docify(D);if(!(D.nid>0))D.nid=1;
- var mx=0;D.L.forEach(function(L){LVK.forEach(function(k){(L[k]||[]).forEach(function(x){if(x&&x.id>mx)mx=x.id})})});if(D.nid<=mx)D.nid=mx+1;
+ var mx=0;D.L.forEach(function(L){LVK.forEach(function(k){(L[k]||[]).forEach(function(x){if(x&&x.id>mx)mx=x.id})})});
+ if(typeof fdnScanMaxId==="function")mx=fdnScanMaxId(D,mx);if(D.nid<=mx)D.nid=mx+1;
  return D}
 function fioConfirm(){if(fioEmpty())return true;if(FIO.sig&&FIO.sig===fioSig())return true;
  return confirm("Open this file and replace the drawing on screen?\n\nThe current drawing is not saved to a file. It stays in Menu > My drawings (saved in this browser).")}
 function fioLoad(text,name,handle){var D;try{D=fioParse(text)}catch(e){fioError(e.message,name);return false}
- if(!fioConfirm())return false;autosave();S=D;S.furn=S.furn||[];CURID="d"+Date.now().toString(36);UNDO=[];REDO=[];UI.chain=null;UI.chainFree=null;UI.sel=[];
+ if(!fioConfirm())return false;autosave();if(typeof fndExit==="function")fndExit(true);S=D;S.furn=S.furn||[];CURID="d"+Date.now().toString(36);UNDO=[];REDO=[];UI.chain=null;UI.chainFree=null;UI.sel=[];
  if(typeof setClean==="function")setClean(false);fitAll();changed();DIRTY=true;autosave();updTitle();FIO.handle=handle||null;fioRemember(name,text);fioDone(name,"Opened");updFileBadge();return true}
 function fioError(msg,name){modal('<div class="mt">Could not open file</div><div class="ms">'+esc(name||"")+'</div><p style="font-size:15px;line-height:1.45">'+esc(msg)+'<br>Your current drawing was not changed.</p><div class="row"><button class="bb ok" id="feOk">OK</button></div>',function(){$("feOk").onclick=closeModal})}
 async function fileOpen(){if(window.showOpenFilePicker&&!window.Android){try{var hs=await window.showOpenFilePicker({multiple:false,types:[{description:APP+" file",accept:{"application/json":[".jksp",".json"]}}]});

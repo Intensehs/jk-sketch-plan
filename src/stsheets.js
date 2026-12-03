@@ -88,15 +88,15 @@ function beamSection(d,x,y,w,dp,rb,sc,title){var W=mmI(w)*sc,H=mmI(dp)*sc;d.text
 /* wall runs on a level as beam lines (plinth beam) */
 function pbRuns(lv){return withLevel(lv,function(){return S.segs.map(function(s){var a=pt(s.a),b=pt(s.b);return a&&b?{a:{x:a.x,y:a.y},b:{x:b.x,y:b.y},L:Math.hypot(b.x-a.x,b.y-a.y)}:null}).filter(Boolean)})}
 /* ---------- 6. Plinth beam ---------- */
-function shPlinth(sh,lab,RI){var d=stFrame(),pb=pbCfg(),G=autoGrid(),U=stSetup(d,0,[PX,PY,PW,180],{mg:22}),R=U.R,runs=pbRuns(0),tot=0;
- runs.forEach(function(m){var L=m.L,nx=-(m.b.y-m.a.y)/L*pb.w/24,ny=(m.b.x-m.a.x)/L*pb.w/24;d.poly([R(m.a.x+nx,m.a.y+ny),R(m.b.x+nx,m.b.y+ny),R(m.b.x-nx,m.b.y-ny),R(m.a.x-nx,m.a.y-ny)],{w:0.25,c:"#9a3412",fill:"#fed7aa",L:"BEAMS"});tot+=L;
+function shPlinth(sh,lab,RI){var d=stFrame(),pb=pbCfg(),G=autoGrid(),U=stSetup(d,0,[PX,PY,PW,180],{mg:22}),R=U.R,runs=typeof pbLayoutBeams==="function"?pbLayoutBeams():pbRuns(0),tot=0;
+ runs.forEach(function(m){var L=m.L||Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),w=(m.w!=null?m.w:pb.w);if(!(L>0))return;var nx=-(m.b.y-m.a.y)/L*w/24,ny=(m.b.x-m.a.x)/L*w/24;d.poly([R(m.a.x+nx,m.a.y+ny),R(m.b.x+nx,m.b.y+ny),R(m.b.x-nx,m.b.y-ny),R(m.a.x-nx,m.a.y-ny)],{w:0.25,c:"#9a3412",fill:"#fed7aa",L:"BEAMS"});tot+=L;
   if(L*U.k>18){var c=R((m.a.x+m.b.x)/2,(m.a.y+m.b.y)/2),ang=ang2page(m.b.x-m.a.x,m.b.y-m.a.y);d.text(c[0],c[1]-1.2,"PB "+fi(L),1.6,{a:"middle",rot:ang,c:"#9a3412",L:"BEAMS"});stLog(sh.key,"pb-len",L,fi(L))}});
  sheetGrid(d,R,G);stCols().forEach(function(c){colShape(d,R,c)});
  beamSection(d,40,212,pb.w,pb.d,pb,0.12,"PLINTH BEAM SECTION PB "+pb.w+'" x '+pb.d+'"');
  var lap=50/1000,Lm=tot*0.3048,top=kgm(pb.td)*Lm*pb.top*(1+lap),bot=kgm(pb.bd)*Lm*pb.bot*(1+lap),per=2*((mmI(pb.w)-2*pb.cov)+(mmI(pb.d)-2*pb.cov))/1000+0.15,ns=Math.ceil(Lm*1000/pb.sp)+runs.length,stk=kgm(pb.st)*per*ns;
  table(d,150,200,[["Item",40],["Detail",50],["Qty",30],["kg",20]],[["Total plinth beam length",fi(tot)+" ("+Lm.toFixed(2)+" m)","",""],["Top bars",pb.top+" - "+pb.td+" mm",(Lm*pb.top).toFixed(1)+" m",top.toFixed(1)],["Bottom bars",pb.bot+" - "+pb.bd+" mm",(Lm*pb.bot).toFixed(1)+" m",bot.toFixed(1)],["Stirrups",pb.st+" mm @ "+pb.sp+" c/c",ns+" nos x "+per.toFixed(2)+" m",stk.toFixed(1)],{0:"TOTAL STEEL",3:(top+bot+stk).toFixed(1),bold:true}],{title:"PLINTH BEAM STEEL"});
  stLog(sh.key,"pb-total",tot,fi(tot));
- stNote(d,TX,PY+6,TW,"NOTES",["Plinth beam runs under every wall of the ground floor, centred on the wall line.","Size "+pb.w+'" x '+pb.d+'" ('+mmI(pb.w)+" x "+mmI(pb.d)+" mm).","Lap 50d, steel +5% for laps.","Typical guidance - check with structural engineer."]);stDone(d,sh,lab,RI,U.N,"Plinth Beam Layout & Section")}
+ stNote(d,TX,PY+6,TW,"NOTES",[(S.pbeams&&S.pbeams.length)?"Plinth beams from the Plinth Beam view (same stored layout).":"Plinth beam runs under every wall of the ground floor, centred on the wall line.","Size "+pb.w+'" x '+pb.d+'" ('+mmI(pb.w)+" x "+mmI(pb.d)+" mm).","Lap 50d, steel +5% for laps.","Typical guidance - check with structural engineer."]);stDone(d,sh,lab,RI,U.N,"Plinth Beam Layout & Section")}
 /* ---------- 7. Slab beam layout (per level) ---------- */
 function shSlabBeam(sh,lab,RI){var lv=sh.slv,d=stFrame(),bm=S.L[lv].beams,BT=beamTypes(bm),G=withLevel(lv,function(){return autoGrid()}),U=stSetup(d,lv,[PX,PY,PW,180],{beams:true,mg:22}),R=U.R;stWalls(d,R,lv,{fill:"#f6f7f9",ops:false});sheetGrid(d,R,G);
  bm.forEach(function(m){var P=beamPoly(m).map(function(p){return R(p.x,p.y)});d.poly(P,{w:0.25,c:m.cb?"#7c3aed":"#9a3412",dash:m.cb?[0.8,0.6]:[1.6,0.8],L:"BEAMS"});var L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),c=R((m.a.x+m.b.x)/2,(m.a.y+m.b.y)/2);
@@ -135,7 +135,7 @@ var _sl15=sheetList;sheetList=function(){var L=_sl15.apply(this,arguments),add=[
  if(S.L[0]&&(S.L[0].cwalls||[]).length)L.unshift({key:"site",st:"site",no:"A001",title:"Site Plan - Compound Wall & Setback",short:"Site / Compound"});
  if(c0){add.push({key:"colgrid",st:"colgrid",no:"S101",title:"Column & Grid Layout",short:"Column + Grid"});add.push({key:"cmark",st:"cmark",no:"S102",title:"Centre Marking Plan",short:"Centre Mark"});
   add.push({key:"kambi",st:"kambi",no:"S103",title:"Column Kambi Detail",short:"Column Kambi"});add.push({key:"earth",st:"earth",no:"S104",title:"Earthwork (Excavation) Plan",short:"Earthwork"});add.push({key:"ftg",st:"ftg",no:"S105",title:"Footing Layout & Detail",short:"Footing"})}
- if(S.L[0]&&S.L[0].segs.length&&(c0||stMeta().pb))add.push({key:"pbeam",st:"pbeam",no:"S106",title:"Plinth Beam Layout & Section",short:"Plinth Beam"});
+ if((S.L[0]&&S.L[0].segs.length&&(c0||stMeta().pb))||(S.pbeams&&S.pbeams.length))add.push({key:"pbeam",st:"pbeam",no:"S106",title:"Plinth Beam Layout & Section",short:"Plinth Beam"});
  S.L.forEach(function(Lv,i){if(Lv.segs.length&&(c0||stMeta().wm))add.push({key:i?"wmark"+i:"wmark",st:"wmark",slv:i,no:"S4"+String(i+1).padStart(2,"0"),title:Lv.name+" Wall Marking Plan",short:Lv.name.split(" ")[0]+" Wall Marking"})});
  S.L.forEach(function(Lv,i){if((Lv.beams||[]).length)add.push({key:"sbeam"+i,st:"sbeam",slv:i,no:"S2"+String(i+1).padStart(2,"0"),title:Lv.name+" Slab Beam Layout",short:Lv.name.split(" ")[0]+" Beams"})});
  S.L.forEach(function(Lv,i){if(Lv.segs.length&&stMeta().slab)add.push({key:"srb"+i,st:"srb",slv:i,no:"S3"+String(i+1).padStart(2,"0"),title:Lv.name+" Slab Kambi Detail",short:Lv.name.split(" ")[0]+" Slab Rebar"})});

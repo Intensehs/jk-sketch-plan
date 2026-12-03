@@ -22,12 +22,16 @@ function rpShow(x,y){if(!rpReady()||typeof $!=="function")return;var el=$("refdi
  el.style.top=Math.max(8,scr.y)+"px";
  UI._rpAt={x:x,y:y};clearTimeout(rpShow._t);rpShow._t=setTimeout(rpHide,RP_TTL);if(typeof render==="function")render()}
 function rpOnWorld(x,y){if(!rpReady()||(UI&&(UI.clean||UI.elev))||x==null||y==null||!isFinite(x)||!isFinite(y))return;rpShow(x,y)}
-function rpPlaceRef(w){var p=typeof snapPick==="function"?snapPick(w):{x:w.x,y:w.y};var pts=rpPts().slice();
- if(pts.length>=3){toast("Coordinate Picker: R1–R3 already set · tap Clear to reset");if(typeof render==="function")render();return}
+function rpFndViewOn(){return (typeof ftgViewOn==="function"&&ftgViewOn())||(typeof fndViewOn==="function"&&fndViewOn())}
+function rpSnapAt(w){return typeof snapPick==="function"?snapPick(w):{x:w.x,y:w.y}}
+function rpShowSnapped(w){var p=rpSnapAt(w);rpOnWorld(p.x,p.y);return p}
+function rpPlaceRef(w){var p=rpSnapAt(w);var pts=rpPts().slice();
+ if(pts.length>=3){rpOnWorld(p.x,p.y);toast("Clear resets R1–R3");return p}
  if(typeof snapshot==="function")snapshot();
  pts.push({x:p.x,y:p.y});rpStore(pts);var n=pts.length;
  toast("R"+n+" set"+(p.snap?" (snapped to "+p.snap+")":"")+(n<3?" · tap R"+(n+1):" · place a corner to see distances"));
- if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}}
+ if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}
+ return p}
 var RP_PIN_DX=14,RP_PIN_DY=24,RP_PIN_R=12;
 function rpPinGeom(q){q=q||{x:0,y:0};return {tx:+q.x,ty:+q.y,hx:+q.x+RP_PIN_DX,hy:+q.y-RP_PIN_DY,r:RP_PIN_R}}
 function rpPinPath(P){var d=Math.hypot(P.tx-P.hx,P.ty-P.hy)||1,ang=Math.atan2(P.ty-P.hy,P.tx-P.hx),a=Math.acos(Math.min(0.999,P.r/d));
@@ -50,13 +54,16 @@ function rpStatus(){var n=rpPts().length;return n>=3?"R1 R2 R3":n===2?"R1 R2 · 
 if(typeof ICO==="object")Object.assign(ICO,{refpts:'<circle cx="6" cy="18" r="2.4"/><circle cx="12" cy="6" r="2.4"/><circle cx="19" cy="14" r="2.4"/><path d="M6 18 12 6M12 6l7 8" stroke-dasharray="2 2"/>'});
 if(typeof TD14==="object")Object.assign(TD14,{refpts:["Coordinate Picker","Pick up to 3 points (R1–R3). Placement clicks then show distance to each (compact Coordinates overlay, not in PDF).","refpts"]});
 if(typeof RLAB==="object")Object.assign(RLAB,{refpts:"Coordinate Picker"});
-if(typeof HINTS==="object")Object.assign(HINTS,{refpts:"Coordinate Picker: tap R1, then R2, then R3 · same points on every floor · snaps to corners, faces and grids · Clear resets · unit toggle is m / cm"});
+if(typeof HINTS==="object")Object.assign(HINTS,{refpts:"Coordinate Picker: tap R1, then R2, then R3 · when set, tap a point to see distances · Clear resets · unit toggle is m / cm"});
 if(typeof PANELS==="object"){PANELS.anno&&PANELS.anno[1]&&PANELS.anno[1].forEach(function(p){if(p[0]==="Dimension"&&p[2].indexOf("refpts")<0)p[2].push("refpts")});
  PANELS.modify&&PANELS.modify[1]&&PANELS.modify[1].forEach(function(p){if(p[0]==="Measure"&&p[2].indexOf("refpts")<0)p[2].push("refpts")});
  if(typeof panelTools==="function"){TABS={};Object.keys(PANELS).forEach(function(k){TABS[k]=[PANELS[k][0],panelTools(k)]})}}
 
 if(typeof toolTap==="function"){var _rpToolTap=toolTap;toolTap=function(w){if(UI.tool==="refpts"){rpPlaceRef(w);return true}return _rpToolTap.apply(this,arguments)}}
 if(typeof tapTool==="function"){var _rpTapTool=tapTool;tapTool=function(w){if(UI.tool==="refpts"){rpPlaceRef(w);return}_rpTapTool.apply(this,arguments);if(RP_PLACE[UI.tool]&&rpReady()){var p=typeof snapPick==="function"?snapPick(w):w;rpOnWorld(p.x,p.y)}}}
+if(typeof toolUp==="function"){var _rpToolUp=toolUp;toolUp=function(G,w){var r=_rpToolUp.apply(this,arguments);
+ if(r&&G&&G.kind==="boxsel"&&!G.moved&&rpReady()&&rpFndViewOn()&&UI&&UI.tool==="sel")rpShowSnapped(w);
+ return r}}
 if(typeof tapDraw==="function"){var _rpTapDraw=tapDraw;tapDraw=function(w){_rpTapDraw.apply(this,arguments);var p=UI.chainFree||(UI.chain&&typeof pt==="function"&&pt(UI.chain));if(p)rpOnWorld(p.x,p.y)}}
 if(typeof commitStroke==="function"){var _rpCommitStroke=commitStroke;commitStroke=function(start,pv){_rpCommitStroke.apply(this,arguments);var last=pv&&pv.length?pv[pv.length-1].b:start;if(last)rpOnWorld(last.x,last.y)}}
 if(typeof commitLine==="function"){var _rpCommitLine=commitLine;commitLine=function(t,a,b){_rpCommitLine.apply(this,arguments);if(b)rpOnWorld(b.x,b.y)}}
@@ -74,5 +81,5 @@ if(typeof ctxAction==="function"){var _rpCtxAction=ctxAction;ctxAction=function(
  return _rpCtxAction.apply(this,arguments)}}
 if(typeof newDrawing==="function"){var _rpNew=newDrawing;newDrawing=function(){rpHide();return _rpNew.apply(this,arguments)}}
 
-if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,rows:rpLabelRows,guides:rpGuides,pin:rpPinGeom,ftToM:rpFtToM,show:rpShow,hide:rpHide,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit}}
-if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpPinGeom:rpPinGeom,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL,RP_PIN_DX:RP_PIN_DX,RP_PIN_DY:RP_PIN_DY,RP_PIN_R:RP_PIN_R};
+if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,rows:rpLabelRows,guides:rpGuides,pin:rpPinGeom,ftToM:rpFtToM,show:rpShow,hide:rpHide,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit,place:rpPlaceRef}}
+if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpPinGeom:rpPinGeom,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,rpPlaceRef:rpPlaceRef,rpOnWorld:rpOnWorld,rpShowSnapped:rpShowSnapped,rpFndViewOn:rpFndViewOn,rpReady:rpReady,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL,RP_PIN_DX:RP_PIN_DX,RP_PIN_DY:RP_PIN_DY,RP_PIN_R:RP_PIN_R};
