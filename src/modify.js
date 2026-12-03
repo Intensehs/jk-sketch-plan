@@ -109,17 +109,47 @@ function filterPopup(){var L=selEls(),cnt={};L.forEach(function(r){cnt[r.k]=(cnt
  $("fiOk").onclick=function(){closeModal();setSel(L.filter(function(r){return on[r.k]}))}})}
 /* ---------- align / trim / split / offset ---------- */
 function lineOf(r){var e=elGet(r);if(!e)return null;if(r.k==="seg")return [pt(e.a),pt(e.b)];if(e.a&&e.b&&e.a.x!=null)return [e.a,e.b];return null}
-/* Stage: Modify - Align tool */
-function alignTap(w){var h=hitOne(w);if(!h){toast("Tap a wall, grid or line");return}
- if(!UI.pick||UI.pick.k!=="align"){var L=lineOf(h);if(!L){toast("First tap a straight reference (wall, grid, line)");return}var A=L[0],B=L[1],Ln=Math.hypot(B.x-A.x,B.y-A.y),u={x:(B.x-A.x)/Ln,y:(B.y-A.y)/Ln};
-  var n={x:-u.y,y:u.x},ref=projSeg(w.x,w.y,A,B);var off=0;if(h.k==="seg"&&S.meta.dbl){var t=wallT(elGet(h))/2,sd=((w.x-ref.x)*n.x+(w.y-ref.y)*n.y)>=0?1:-1;if(ref.d>t*0.45)off=t*sd}
-  UI.pick={k:"align",A:{x:A.x+n.x*off,y:A.y+n.y*off},u:u,n:n,face:off!==0,ref:h};updCtx();render();toast("Reference set"+(off?" (wall face)":"")+" - now tap the wall / item to align");return}
- var P=UI.pick,e=elGet(h);if(!e)return;if(isPinned(h)){toast("Pinned - unpin first");return}
- var d;if(h.k==="seg"){var a=pt(e.a),b=pt(e.b),L2=segLen(e),u2={x:(b.x-a.x)/L2,y:(b.y-a.y)/L2};if(Math.abs(u2.x*P.u.y-u2.y*P.u.x)>0.02){toast("Not parallel to the reference");return}
-  var q=projSeg(w.x,w.y,a,b),t2=S.meta.dbl?wallT(e)/2:0,sd2=((w.x-q.x)*P.n.x+(w.y-q.y)*P.n.y)>=0?1:-1,face=P.face&&q.d>t2*0.45?t2*sd2:0;d=((P.A.x-a.x)*P.n.x+(P.A.y-a.y)*P.n.y)-face;
-  snapshot();[a,b].forEach(function(p){p.x+=P.n.x*d;p.y+=P.n.y*d})}
- else{var c=elPts(h),cx=0,cy=0;c.forEach(function(p){cx+=p.x;cy+=p.y});cx/=c.length;cy/=c.length;d=(P.A.x-cx)*P.n.x+(P.A.y-cy)*P.n.y;snapshot();xfRefs([h],function(p){return {x:p.x+P.n.x*d,y:p.y+P.n.y*d}})}
- planarize();changed();toast("Aligned (moved "+fi(Math.abs(d))+")")}
+function alignPtOf(r){var e=elGet(r);if(!e)return null;if(r.k==="col")return {x:e.x,y:e.y,rot:e.rot||0};return null}
+function alignAxesOfPt(x,y,rotDeg){var a=(rotDeg||0)*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a);return {A:{x:x,y:y},u:{x:ux,y:uy},n:{x:-uy,y:ux}}}
+function alignLineGeom(r,tap){var L=lineOf(r);if(!L)return null;var A=L[0],B=L[1],Ln=Math.hypot(B.x-A.x,B.y-A.y);if(Ln<1e-9)return null;
+ var u={x:(B.x-A.x)/Ln,y:(B.y-A.y)/Ln},n={x:-u.y,y:u.x},ref=tap?projSeg(tap.x,tap.y,A,B):{x:A.x,y:A.y,d:0},off=0;
+ if(r.k==="seg"&&S.meta&&S.meta.dbl&&tap){var t=wallT(elGet(r))/2,sd=((tap.x-ref.x)*n.x+(tap.y-ref.y)*n.y)>=0?1:-1;if(ref.d>t*0.45)off=t*sd}
+ return {A:{x:A.x+n.x*off,y:A.y+n.y*off},u:u,n:n,face:off!==0,L:Ln}}
+function alignPickAxisForLine(moverU,ax){var parU=Math.abs(moverU.x*ax.u.x+moverU.y*ax.u.y),parN=Math.abs(moverU.x*ax.n.x+moverU.y*ax.n.y);
+ return parU>=parN?{A:ax.A,u:ax.u,n:ax.n,face:false}:{A:ax.A,u:ax.n,n:ax.u,face:false}}
+function alignDeltaPtToPtAxes(mx,my,rx,ry,rotDeg){var ax=alignAxesOfPt(rx,ry,rotDeg),dx=mx-rx,dy=my-ry,along=dx*ax.u.x+dy*ax.u.y,across=dx*ax.n.x+dy*ax.n.y;
+ if(Math.abs(across)<=Math.abs(along))return {dx:-ax.n.x*across,dy:-ax.n.y*across,d:across,axis:"u"};
+ return {dx:-ax.u.x*along,dy:-ax.u.y*along,d:along,axis:"n"}}
+function alignMoveOnto(mover,P,tap){var e=elGet(mover);if(!e||!P)return NaN;var d;
+ if(mover.k==="seg"){var a=pt(e.a),b=pt(e.b),L2=segLen(e);if(!(L2>1e-9))return NaN;var u2={x:(b.x-a.x)/L2,y:(b.y-a.y)/L2};
+  if(Math.abs(u2.x*P.u.y-u2.y*P.u.x)>0.02){toast("Not parallel to the reference");return NaN}
+  var q=projSeg(tap.x,tap.y,a,b),t2=(S.meta&&S.meta.dbl)?wallT(e)/2:0,sd2=((tap.x-q.x)*P.n.x+(tap.y-q.y)*P.n.y)>=0?1:-1,face=P.face&&q.d>t2*0.45?t2*sd2:0;
+  d=((P.A.x-a.x)*P.n.x+(P.A.y-a.y)*P.n.y)-face;snapshot();[a,b].forEach(function(p){p.x+=P.n.x*d;p.y+=P.n.y*d});return d}
+ var c=elPts(mover),cx=0,cy=0;if(!c.length)return NaN;c.forEach(function(p){cx+=p.x;cy+=p.y});cx/=c.length;cy/=c.length;
+ d=(P.A.x-cx)*P.n.x+(P.A.y-cy)*P.n.y;snapshot();xfRefs([mover],function(p){return {x:p.x+P.n.x*d,y:p.y+P.n.y*d}});return d}
+function alignColToCol(mover,ref){var m=elGet(mover),r=elGet(ref);if(!m||!r)return NaN;
+ var del=alignDeltaPtToPtAxes(m.x,m.y,r.x,r.y,r.rot||0);snapshot();xfRefs([mover],function(p){return {x:p.x+del.dx,y:p.y+del.dy}});return del.d}
+function alignFinish(d){if(!isFinite(d))return;UI.pick=null;planarize();changed();toast("Aligned (moved "+fi(Math.abs(d))+")")}
+/* Stage: Modify - Align tool. First tap may be a line (wall/beam/grid), a column centre, or the mover. */
+function alignTapHit(h,w){if(!h){toast("Tap a wall, column, grid or line");return}
+ if(!UI.pick||UI.pick.k!=="align"){var G=alignLineGeom(h,w),P=alignPtOf(h);
+  if(G){UI.pick={k:"align",A:G.A,u:G.u,n:G.n,face:G.face,ref:h,kind:"line"};updCtx();render();toast("Now tap what to align to");return}
+  if(P){var ax=alignAxesOfPt(P.x,P.y,P.rot);UI.pick={k:"align",A:ax.A,u:ax.u,n:ax.n,face:false,ref:h,kind:"pt"};updCtx();render();toast("Now tap what to align to");return}
+  UI.pick={k:"align",mover:h,kind:"mover"};updCtx();render();toast("Now tap what to align to");return}
+ var pack=UI.pick,mover,ref,d;
+ if(pack.kind==="mover"){mover=pack.mover;ref=h;if(isPinned(mover)){toast("Pinned - unpin first");return}
+  var G2=alignLineGeom(ref,w),ptR=alignPtOf(ref),mLine=alignLineGeom(mover,w);
+  if(G2)d=alignMoveOnto(mover,G2,w);
+  else if(ptR&&alignPtOf(mover))d=alignColToCol(mover,ref);
+  else if(ptR&&mLine)d=alignMoveOnto(mover,alignPickAxisForLine(mLine.u,alignAxesOfPt(ptR.x,ptR.y,ptR.rot)),w);
+  else{toast("Tap a wall, column, grid or line");return}
+  alignFinish(d);return}
+ mover=h;ref=pack.ref;if(isPinned(mover)){toast("Pinned - unpin first");return}
+ if(pack.kind==="pt"&&alignPtOf(mover))d=alignColToCol(mover,ref);
+ else if(pack.kind==="pt"){var mG=alignLineGeom(mover,w);if(!mG){toast("Tap a wall, column, grid or line");return}d=alignMoveOnto(mover,alignPickAxisForLine(mG.u,pack),w)}
+ else d=alignMoveOnto(mover,pack,w);
+ alignFinish(d)}
+function alignTap(w){alignTapHit(hitOne(w),w)}
 /* Stage: Modify - Trim/Extend tool */
 function trimTap(w){var n=nearSeg(w.x,w.y,snapR()*1.4);if(!n){toast("Tap a wall");return}
  if(!UI.pick||UI.pick.k!=="trim"){UI.pick={k:"trim",s:n.s.id,w:{x:w.x,y:w.y}};UI.selSeg=wallRun(n.s).ids;updCtx();render();toast(UI.trimMode==="one"?"Now tap the boundary wall":"Now tap the second wall (side to keep)");return}
@@ -149,7 +179,9 @@ function drawSelCanvas(){var L=selEls();g.save();
    else if(Q.length){var q=w2s(Q[0].x,Q[0].y);g.beginPath();g.arc(q.x,q.y,16,0,7);g.stroke()}}
   if(e.pin){var c=elPts(r)[0],qq=w2s(c.x,c.y);pill(qq.x+10,qq.y-12,"PIN","#7c3aed","#fff",10)}});
  if(UI.box){var A=w2s(UI.box.a.x,UI.box.a.y),B=w2s(UI.box.b.x,UI.box.b.y),cr=UI.box.b.x<UI.box.a.x;g.strokeStyle=cr?"#16a34a":"#0ea5e9";g.lineWidth=1.5;g.setLineDash(cr?[7,5]:[]);g.fillStyle=cr?"rgba(22,163,74,.08)":"rgba(14,165,233,.08)";g.fillRect(A.x,A.y,B.x-A.x,B.y-A.y);g.strokeRect(A.x,A.y,B.x-A.x,B.y-A.y);g.setLineDash([])}
- if(UI.pick&&UI.pick.k==="align"){var a2=w2s(UI.pick.A.x-UI.pick.u.x*500,UI.pick.A.y-UI.pick.u.y*500),b2=w2s(UI.pick.A.x+UI.pick.u.x*500,UI.pick.A.y+UI.pick.u.y*500);g.beginPath();g.moveTo(a2.x,a2.y);g.lineTo(b2.x,b2.y);g.strokeStyle="#e11d48";g.lineWidth=1.5;g.setLineDash([10,6]);g.stroke();g.setLineDash([])}
+ if(UI.pick&&UI.pick.k==="align"&&UI.pick.A&&UI.pick.u){function alnDash(A,u,col){var a2=w2s(A.x-u.x*500,A.y-u.y*500),b2=w2s(A.x+u.x*500,A.y+u.y*500);g.beginPath();g.moveTo(a2.x,a2.y);g.lineTo(b2.x,b2.y);g.strokeStyle=col;g.lineWidth=1.5;g.setLineDash([10,6]);g.stroke();g.setLineDash([])}
+  alnDash(UI.pick.A,UI.pick.u,"#e11d48");if(UI.pick.kind==="pt"&&UI.pick.n)alnDash(UI.pick.A,UI.pick.n,"#fb7185")}
  if(UI.pick&&UI.pick.pts)UI.pick.pts.forEach(function(p){var q=w2s(p.x,p.y);g.beginPath();g.arc(q.x,q.y,8,0,7);g.strokeStyle="#e11d48";g.lineWidth=2.5;g.stroke()});
  if(UI.flash&&Date.now()-UI.flash.t<1500){var f=w2s(UI.flash.x,UI.flash.y);g.beginPath();g.arc(f.x,f.y,11,0,7);g.strokeStyle="#e11d48";g.lineWidth=3;g.stroke()}
  g.restore()}
+if(typeof module!=="undefined"&&module.exports)module.exports={lineOf:lineOf,alignPtOf:alignPtOf,alignAxesOfPt:alignAxesOfPt,alignLineGeom:alignLineGeom,alignPickAxisForLine:alignPickAxisForLine,alignDeltaPtToPtAxes:alignDeltaPtToPtAxes,alignMoveOnto:alignMoveOnto,alignColToCol:alignColToCol,alignTapHit:alignTapHit,alignTap:alignTap}

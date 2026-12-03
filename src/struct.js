@@ -143,6 +143,6 @@ function roofPopup(){var rc=JSON.parse(JSON.stringify(roofCfg())),o0=roofOvs();
  function re(){$("mbox").innerHTML=body();bind($("mbox"))}modal(body(),bind)}
 /* Stage: Build - Floor / Ceiling tool */
 function floorPopup(){var L=curLv();modal('<div class="mt">Floor / slab - '+esc(L.name)+'</div><div class="ms">Floor slab is made from the closed rooms automatically (like Revit "Floor by walls").</div>'+
- '<div class="row"><label class="fld">Floor to floor height<input id="flH" value="'+fi(L.h)+'"></label><label class="fld">Slab thickness (inch)<input id="flT" type="number" value="'+L.slab+'"></label><label class="fld">Ceiling height<input id="flC" value="'+fi(L.ceil)+'"></label></div>'+
+ '<div class="row"><label class="fld">Floor to floor height<input id="flH" value="'+fi(L.h)+'"></label><label class="fld">Slab thickness (inch)<input id="flT" inputmode="decimal" value="'+L.slab+'"></label><label class="fld">Ceiling height<input id="flC" value="'+fi(L.ceil)+'"></label></div>'+
  '<div class="row"><button class="bb" id="flX">Cancel</button><button class="bb ok" id="flOk">Save</button></div>',function(){$("flX").onclick=closeModal;
- $("flOk").onclick=function(){var h=parseFI($("flH").value),t=+$("flT").value,c=parseFI($("flC").value);snapshot();if(h>=7&&h<=30)L.h=h;if(t>=3&&t<=12)L.slab=t;if(c>=6&&c<=L.h)L.ceil=c;closeModal();changed();updLevelBadge()}})}
+ $("flOk").onclick=function(){var h=parseFI($("flH").value),t=parseInch($("flT").value),c=parseFI($("flC").value);snapshot();if(h>=7&&h<=30)L.h=h;if(t>=3&&t<=12)L.slab=t;if(c>=6&&c<=L.h)L.ceil=c;closeModal();changed();updLevelBadge()}})}

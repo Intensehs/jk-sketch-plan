@@ -64,7 +64,7 @@ var TD14={draw:["Wall","Draw walls of the selected wall type","draw"],door:["Doo
  dim:["Aligned","Aligned dimension","dim"],spot:["Spot Level","Spot elevation","spot"],dline:["Detail Line","Solid / dashed detail line","dline"],text:["Text","Text note","text"],"a:tag":["Tag","Door / window / room tags","tags"],
  "a:v3d":["3D View","Open the 3D view (all levels)","cube"],sec:["Section","Draw a section line","sec"],"a:elev":["Elevation","N / S / E / W elevations","elev"],"a:plan":["Plan View","Floor plans: switch level","plan"],
  "a:sheets":["Sheets","Sheet set with CTAK title block","sheets"],"a:pdf":["Export PDF","PDF of all sheets","pdf"],"a:import":["Import","Import IFC / DXF exported from Revit","import"],"a:fillc":["Filled","Filled wall corners (solid joins) - on / off","fillc"],"a:fsave":["Save File","Save the drawing as a .jksp file (Ctrl+S)","fsave"],"a:fopen":["Open File","Open a saved .jksp file or a recent file (Ctrl+O)","fopen"],"a:vg":["Visibility/Graphics","Show / hide categories","vg"],"a:thin":["Thin Lines","Thin lines on screen","thin"],
- sel:["Select","Tap / box select (L→R window, R→L crossing)","sel"],align:["Align","Align to a reference line","align"],offset:["Offset","Parallel copy at a distance","offset"],"a:xmir":["Mirror","Mirror the selection","mirror"],"a:xmove":["Move","Move the selection","mv"],
+ sel:["Select","Tap / box select (L→R window, R→L crossing)","sel"],align:["Align","Align to a wall, column, grid or line (either tap order)","align"],offset:["Offset","Parallel copy at a distance","offset"],"a:xmir":["Mirror","Mirror the selection","mirror"],"a:xmove":["Move","Move the selection","mv"],
  "a:xcopy":["Copy","Copy the selection (move copy)","copy"],"a:xrot":["Rotate","Rotate the selection","rotate"],trim:["Trim/Extend","Trim / extend walls to corner","trim"],split:["Split","Split a wall","split"],"a:xarr":["Array","Linear array","array"],
  "a:xpin":["Pin","Pin / unpin the selection","pin"],del:["Delete","Tap items to delete","del"],move:["Edit Corners","Drag corners / room names","corner"],"a:ccopy":["Copy to Clipboard","Copy selection to clipboard","clipcopy"],
  "a:cpaste":["Paste","Paste aligned to the current level","paste"],wall:["Match Type","Tap a wall to change its type","match"],meas:["Measure","Measure between two points","measure"],size:["Size","Tap a wall to type its length","size"]};
@@ -99,7 +99,8 @@ function railAction(a){if(a==="import"){importPopup();return}if(a==="fillc"){fil
  else if(a==="xmir")needSel("xmir","Mirror");else if(a==="xmove")needSel("xmove","Move");else if(a==="xcopy")needSel("xcopy","Copy");else if(a==="xrot")needSel("xrot","Rotate");else if(a==="xarr")needSel("xarr","Array");else if(a==="xpin")needSel("xpin","Pin");
  else if(a==="ccopy")clipCopy();else if(a==="cpaste")clipPaste()}
 Object.assign(HINTS,{meas:"Tap two points (or drag) to measure · snaps to corners, faces and grids",open:"Tap a wall to place the selected type",sel:"Tap to select · box: L→R window, R→L crossing · selected wall: tap a temporary dimension to edit it",wall:"Match Type: tap a wall to change its type / thickness",
- col:"Tap to place a column · it continues straight up; upper floors show a dashed projection (From below ON)"});
+ col:"Tap to place a column · it continues straight up; upper floors show a dashed projection (From below ON)",
+ align:"Tap a wall, column, grid or line, then tap what to align to (either order)"});
 /* ---------- option bar ---------- */
 function cbI(k,ic,t,tip,on,cls){return '<button class="cb'+(on?" on":"")+(cls?" "+cls:"")+'" data-c="'+k+'" title="'+escH(tip||t)+'">'+(ic?svgI(ic):"")+(t?'<span>'+t+'</span>':'')+'</button>'}
 function cb(k,t,s,on,cls){return cbI(k,null,t,s,on,cls)}

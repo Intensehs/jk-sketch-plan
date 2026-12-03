@@ -30,7 +30,7 @@ function setTool(t){if(UI.tool!==t){UI.pick=null;UI.lpA=null;UI.dimPend=null;UI.
 var HINTS={wall:"Tap a wall to set its thickness · colour = thickness (4½\" teal, 6\" purple, 8\" brown, 9\" slate)",furn:"Tap empty floor to add furniture · drag to move · snaps to walls",draw:"Draw walls with pen / finger · length shows live",move:"Drag corners or room names · tap wall for type",size:"Tap a wall to type its real size",room:"Tap inside a room to name it (room tag)",open:"Tap a wall to add door / window / opening",del:"Tap any item to delete",
  sel:"Tap to select · drag box: left→right = window, right→left = crossing · drag a selected item to move",col:"Tap to place a column (snaps to wall corners & grid crossings)",beam:"Drag (or tap 2 points) to draw a beam — width = wall thickness, depth 18\" by default",stair:"Tap inside a room to make a staircase (straight / L / U)",rail:"Drag (or tap 2 points) to draw a railing",slab:"Tap the plan: floor slab, ceiling & floor height",roof:"Tap the plan: roof type (flat + parapet, gable, hip)",
  grid:"Drag a grid line - vertical = 1,2,3 · horizontal = A,B,C",dim:"Tap point 1, point 2, then where the dimension line sits",text:"Tap to add a text note (tap a note to edit)",spot:"Tap to place a spot level",dline:"Drag (or tap 2 points) to draw a detail line",sec:"Drag a section line across the house → section view",
- align:"Tap the reference line first, then the wall / item to align",trim:"Tap wall 1 then wall 2 (keep sides you tap) - makes the corner",split:"Tap a wall where to split it",offset:"Tap near a wall on the side you want the parallel copy"};
+ align:"Tap a wall, column, grid or line, then tap what to align to (either order)",trim:"Tap wall 1 then wall 2 (keep sides you tap) - makes the corner",split:"Tap a wall where to split it",offset:"Tap near a wall on the side you want the parallel copy"};
 function cb(k,t,s,on,cls){return '<button class="cb'+(on?" on":"")+(cls?" "+cls:"")+'" data-c="'+k+'">'+t+(s?'<small>'+s+'</small>':'')+'</button>'}
 function updCtx(){var c=$("ctx");if(!c)return;var h="",T=UI.tool;
  if(UI.clean){var L=(SHEET&&SHEET.list)||sheetList(),cur=UI.sheetKey||(L[0]&&L[0].key);
@@ -109,13 +109,13 @@ function updProps(){var P=$("props");if(!P||!UI.props)return;var L=selEls(),h='<
  if($("prSec"))$("prSec").onclick=function(){openSheetBy("sec",S.secs.indexOf(elGet(L[0])))};
  if($("prWsAll"))$("prWsAll").onclick=function(){var el=elGet(L[0]);snapshot();var n=winStyleApplyAll(winStyle(el),el);changed();updProps();toast(n+" window"+(n===1?"":"s")+" → "+({plain:"Plain",shade:"Sunshade",box:"Box frame"}[winStyle(el)]||winStyle(el)))};
  P.querySelectorAll("[data-p]").forEach(function(inp){inp.onchange=function(){propSet(inp.dataset.p,inp.value,L)}})}
-function propSet(key,v,L){var e=L.length===1?elGet(L[0]):null,lv=curLv(),num=parseFloat(v),ft=parseFI(v);if(key.indexOf("stair.")===0){stairPropSet(key,v,e);return}if(key.indexOf("fz.")===0){furnPropSet(key,v,e);return}if(key.indexOf("kc.")===0){kcPropSet(key,v,e);return}snapshot();var ok=true;
- switch(key){case "lv.name":lv.name=v.trim()||lv.name;break;case "lv.h":if(ft>=7&&ft<=30)lv.h=ft;else ok=false;break;case "lv.slab":if(num>=3&&num<=12)lv.slab=num;else ok=false;break;case "lv.ceil":if(ft>=6&&ft<=lv.h)lv.ceil=ft;else ok=false;break;
+function propSet(key,v,L){var e=L.length===1?elGet(L[0]):null,lv=curLv(),num=parseFloat(v),ft=parseFI(v),inch=typeof parseInch==="function"?parseInch(v):num;if(key.indexOf("stair.")===0){stairPropSet(key,v,e);return}if(key.indexOf("fz.")===0){furnPropSet(key,v,e);return}if(key.indexOf("kc.")===0){kcPropSet(key,v,e);return}snapshot();var ok=true;
+ switch(key){case "lv.name":lv.name=v.trim()||lv.name;break;case "lv.h":if(ft>=7&&ft<=30)lv.h=ft;else ok=false;break;case "lv.slab":if(inch>=3&&inch<=12)lv.slab=inch;else ok=false;break;case "lv.ceil":if(ft>=6&&ft<=lv.h)lv.ceil=ft;else ok=false;break;
   case "lv.colBelow":if(v==="0")lv.colBelow=false;else delete lv.colBelow;break;
-  case "m.tout":if(num>=2&&num<=36)S.meta.tout=num;else ok=false;break;case "m.tin":if(num>=2&&num<=36)S.meta.tin=num;else ok=false;break;
-  case "mseg.th":if(num>=2&&num<=36)L.forEach(function(r){setWallTh(elGet(r),num)});else ok=false;break;
+  case "m.tout":if(inch>=2&&inch<=36)S.meta.tout=inch;else ok=false;break;case "m.tin":if(inch>=2&&inch<=36)S.meta.tin=inch;else ok=false;break;
+  case "mseg.th":if(inch>=2&&inch<=36)L.forEach(function(r){setWallTh(elGet(r),inch)});else ok=false;break;
   case "seg.len":if(ft>0.1){UNDO.pop();var a=pt(e.a),b=pt(e.b);setLength(a,b,ft);updProps();return}ok=false;break;
-  case "seg.th":if(num>=2&&num<=36)setWallTh(e,num);else ok=false;break;case "seg.k":e.k=v;break;
+  case "seg.th":if(inch>=2&&inch<=36)setWallTh(e,inch);else ok=false;break;case "seg.k":e.k=v;break;
   case "op.dk":e.type=kType(v);e.dk=e.type==="D"?v:undefined;break;case "op.w":if(ft>0.2)e.w=ft;else ok=false;break;case "op.h":if(ft>0.3)e.h=ft;else ok=false;break;case "op.sill":if(ft>=0)e.sill=ft;else ok=false;break;
   case "op.ws":if(v==="plain"||v==="shade"||v==="box"){winStyleWrite(e,v);UI.ws=v}else ok=false;break;
   case "op.wsD":if(ft>0&&ft<10)e.wsD=ft;else ok=false;break;case "op.wsT":if(ft>0&&ft<4)e.wsT=ft;else ok=false;break;
@@ -123,9 +123,9 @@ function propSet(key,v,L){var e=L.length===1?elGet(L[0]):null,lv=curLv(),num=par
   case "op.flip":e.flip=v==="1";break;case "op.hinge":e.hinge=v==="1";break;
   case "f.w":if(ft>0.3)e.w=ft;else ok=false;break;case "f.d":if(ft>0.3)e.d=ft;else ok=false;break;case "f.rot":e.rot=((num||0)%360+360)%360;break;
   case "lab.name":e.name=v.trim()||e.name;break;case "lab.st":e.st=e.st||{};e.st.type=v;break;
-  case "col.w":if(num>=6&&num<=48)e.w=num;else ok=false;break;case "col.d":if(num>=6&&num<=48)e.d=num;else ok=false;break;case "col.rot":e.rot=((num||0)%360+360)%360;break;
+  case "col.w":if(inch>=6&&inch<=48)e.w=inch;else ok=false;break;case "col.d":if(inch>=6&&inch<=48)e.d=inch;else ok=false;break;case "col.rot":e.rot=((num||0)%360+360)%360;break;
   case "col.upto":if(v==="all"||v==="")delete e.upto;else{var un=+v;if(un>=0&&un<S.L.length)e.upto=un;else ok=false}break;
-  case "beam.w":if(num>=4&&num<=36)e.w=num;else ok=false;break;case "beam.d":if(num>=6&&num<=48)e.d=num;else ok=false;break;
+  case "beam.w":if(inch>=4&&inch<=36)e.w=inch;else ok=false;break;case "beam.d":if(inch>=6&&inch<=48)e.d=inch;else ok=false;break;
   case "dim.val":UNDO.pop();editDimValue(e,ft);updProps();return;case "dim.lock":e.lock=v==="1";break;case "dim.off":if(isFinite(ft))e.off=(e.off<0?-1:1)*Math.abs(ft);break;case "note.t":e.t=v;break;case "note.h":e.h=+v;break;case "note.pm":if(+v>0){e.pmm=+v;delete e.h}break;case "spot.lab":e.lab=v;break;case "spot.z":if(isFinite(ft))e.z=ft;else ok=false;break;
   case "dline.st":e.st=v;break;case "dcirc.st":e.st=v;break;case "dcirc.r":if(ft>0.02&&ft<1000)e.r=ft;else ok=false;break;case "rail.h":if(ft>1&&ft<8)e.h=ft;else ok=false;break;case "grid.name":e.name=v.trim().toUpperCase()||e.name;break;case "sec.name":e.name=v.trim()||e.name;break;case "sec.flip":e.flip=v==="1";break;default:ok=false}
  if(!ok){UNDO.pop();toast("Value not valid");updProps();return}changed();updProps();updLevelBadge()}

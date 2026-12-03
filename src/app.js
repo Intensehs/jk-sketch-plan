@@ -1,5 +1,5 @@
 /* ================= CTAK BIM Module - hand drawing house plan ================= */
-var APP="CTAK BIM Module",SUBT="CTAK Construction — BIM Module",VERSION="2.1.7";
+var APP="CTAK BIM Module",SUBT="CTAK Construction — BIM Module",VERSION="2.1.8";
 var ROOMS=["Bedroom","Hall","Kitchen","Toilet","Pooja Room","Staircase","Dining","Portico/Parking","Sit-out","Utility"];
 var TAM={"Bedroom":"படுக்கை அறை","Hall":"ஹால்","Kitchen":"சமையலறை","Toilet":"கழிவறை","Pooja Room":"பூஜை அறை","Staircase":"படிக்கட்டு","Dining":"சாப்பாட்டு அறை","Portico/Parking":"போர்டிகோ","Sit-out":"சிட்-அவுட்","Utility":"யூட்டிலிட்டி"};
 var OPN={D:"Door",W:"Window",V:"Ventilator"},OPC={D:"#8a4b14",W:"#1f5fa8",V:"#3f6f5a"},OPDEF={D:3,W:4,V:2};
@@ -508,13 +508,15 @@ function toast(t){var el=$("toast");el.textContent=t;el.style.display="block";cl
 function escH(s){return esc(String(s)).replace(/"/g,"&quot;")}
 /* big ft / inch keypad; cb(feet) */
 function keypadHTML(){return '<div class="lenf"><div class="lf on" id="kf"></div><span>ft</span><div class="lf" id="ki"></div><span>in</span></div><div class="kp">'+
- ["7","8","9","4","5","6","1","2","3",".","0","⌫"].map(function(k){return '<button data-k="'+k+'">'+k+'</button>'}).join("")+'</div>'}
+ ["7","8","9","4","5","6","1","2","3",".","0","⌫"].map(function(k){return '<button data-k="'+k+'">'+k+'</button>'}).join("")+'</div>'+
+ '<div class="kphint">cm / m / mm ok</div><input id="kpTyped" class="fld" placeholder="or type 450cm · 4.5m · 10\'6&quot;" inputmode="decimal" autocomplete="off">'}
 function bindKeypad(box,L){var t=Math.round(L*12),st={f:String(Math.floor(t/12)),i:String(t%12),cur:"f",fresh:true};
  function show(){box.querySelector("#kf").textContent=st.f||"0";box.querySelector("#ki").textContent=st.i||"0";box.querySelector("#kf").classList.toggle("on",st.cur==="f");box.querySelector("#ki").classList.toggle("on",st.cur==="i")}
  box.querySelector("#kf").onclick=function(){st.cur="f";st.fresh=true;show()};box.querySelector("#ki").onclick=function(){st.cur="i";st.fresh=true;show()};
  box.querySelectorAll(".kp button").forEach(function(b){b.onclick=function(){var k=b.dataset.k,v=st[st.cur];if(st.fresh&&k!=="⌫"){v="";st.fresh=false;if(st.cur==="f")st.i="0"}
-  if(k==="⌫"){v=v.slice(0,-1);st.fresh=false}else if(k==="."){if(v.indexOf(".")<0)v=(v||"0")+"."}else if(v.length<6)v=(v==="0"?"":v)+k;st[st.cur]=v;show()}});
- show();return function(){var f=parseFloat(st.f)||0,i=parseFloat(st.i)||0;return f+i/12}}
+  if(k==="⌫"){v=v.slice(0,-1);st.fresh=false}else if(k==="."){if(v.indexOf(".")<0)v=(v||"0")+"."}else if(v.length<6)v=(v==="0"?"":v)+k;st[st.cur]=v;show();var inp=box.querySelector("#kpTyped");if(inp)inp.value=""}});
+ show();return function(){var inp=box.querySelector("#kpTyped");if(inp&&String(inp.value||"").trim()){var typed=parseFI(inp.value);if(isFinite(typed))return typed}
+  var f=parseFloat(st.f)||0,i=parseFloat(st.i)||0;return f+i/12}}
 function sizePopup(s){var run=wallRun(s),L=segLen(s),useRun=run.ids.length>1&&Math.abs(run.len-L)>0.01,IS=segInner(s),IR=runInner(run);
  var st={full:false,flip:false};
  function ends(){var a=st.full?pt(run.a):pt(s.a),b=st.full?pt(run.b):pt(s.b),horiz=Math.abs(b.x-a.x)>=Math.abs(b.y-a.y),bMoves=horiz?b.x>=a.x:b.y>=a.y;if(st.flip)bMoves=!bMoves;return bMoves?{anc:a,mov:b,horiz:horiz}:{anc:b,mov:a,horiz:horiz}}
@@ -548,14 +550,14 @@ function thickPopup(s){var run=wallRun(s),m=S.meta,cur=wallIn(s),st={v:cur,scope
  var scopes=[["one","This wall",fi(segLen(s))],["run","Full straight wall",fi(run.len)],["same","All "+thTxt(cur)+" walls",S.segs.filter(function(q){return Math.abs(wallIn(q)-cur)<0.01}).length+" walls"],["all","All walls",S.segs.length+" walls"]];
  modal('<div class="mt">Wall thickness / சுவர் தடிமன்</div><div class="ms">Wall '+fi(segLen(s))+' · now <b>'+thTxt(cur)+'</b> '+(s.th>0?'(own size)':'(default '+(s.k==="I"?'inner':'outer')+')')+'</div>'+
   '<div class="grid2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+THP.map(function(p){return '<button class="bb" data-th="'+p[0]+'" style="border-left:6px solid '+thCol(p[0])+'">'+thTxt(p[0])+'<small>'+p[1]+' · '+p[2]+'</small></button>'}).join("")+'</div>'+
-  '<label class="fld">Custom thickness (inches)<input id="thC" type="number" inputmode="decimal" step="0.5" min="2" max="36" value="'+cur+'"></label>'+
+  '<label class="fld">Custom thickness (inches)<input id="thC" inputmode="decimal" value="'+cur+'"></label>'+
   '<div class="ms" style="margin:6px 0 0">Apply to</div><div class="grid2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+scopes.map(function(c){return '<button class="bb" data-sc="'+c[0]+'">'+c[1]+'<small>'+c[2]+'</small></button>'}).join("")+'</div>'+
   '<div class="ms" style="margin:8px 0 0">Make this the drawing default (walls without their own size follow it)</div><div class="row"><button class="bb" id="thDO">Default OUTER<small>now '+thTxt(m.tout)+'</small></button><button class="bb" id="thDI">Default INNER<small>now '+thTxt(m.tin)+'</small></button><button class="bb" id="thR">Reset to default<small>selected walls</small></button></div>'+
   '<div class="row"><button class="bb" id="thX">Cancel</button><button class="bb ok" id="thOk">OK</button></div>',function(box){
   function upd(){box.querySelectorAll("[data-th]").forEach(function(b){b.classList.toggle("on",Math.abs(+b.dataset.th-st.v)<0.01)});box.querySelectorAll("[data-sc]").forEach(function(b){b.classList.toggle("on",b.dataset.sc===st.scope)});
    var ids=targets().map(function(q){return q.id});UI.selSeg=ids;render()}
   function targets(){if(st.scope==="run")return run.ids.map(segById).filter(Boolean);if(st.scope==="same")return S.segs.filter(function(q){return Math.abs(wallIn(q)-cur)<0.01});if(st.scope==="all")return S.segs.slice();return [s]}
-  function val(){var v=parseFloat($("thC").value);return (v>=2&&v<=36)?Math.round(v*4)/4:null}
+  function val(){var v=parseInch($("thC").value);return (v>=2&&v<=36)?Math.round(v*4)/4:null}
   box.querySelectorAll("[data-th]").forEach(function(b){b.onclick=function(){st.v=+b.dataset.th;$("thC").value=st.v;upd()}});
   $("thC").oninput=function(){var v=val();if(v)st.v=v;upd()};
   box.querySelectorAll("[data-sc]").forEach(function(b){b.onclick=function(){st.scope=b.dataset.sc;upd()}});
@@ -569,20 +571,20 @@ function thickPopup(s){var run=wallRun(s),m=S.meta,cur=wallIn(s),st={v:cur,scope
 function thickDefaultsPopup(){var m=S.meta,st={o:+m.tout,i:+m.tin};
  function rowH(k){return '<div class="grid2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+THP.map(function(p){return '<button class="bb" data-'+k+'="'+p[0]+'" style="border-left:6px solid '+thCol(p[0])+'">'+thTxt(p[0])+'<small>'+p[1]+'</small></button>'}).join("")+'</div>'}
  modal('<div class="mt">Default wall thickness</div><div class="ms">Every wall that has no size of its own follows these. Walls set with the Wall tool keep their own size.</div>'+
-  '<div class="ms" style="margin:4px 0"><b>OUTER walls</b> (outside of house)</div>'+rowH("do")+'<label class="fld">Outer custom (inch)<input id="tdO" type="number" inputmode="decimal" step="0.5" value="'+st.o+'"></label>'+
-  '<div class="ms" style="margin:4px 0"><b>INNER walls</b> (partitions, toilet)</div>'+rowH("di")+'<label class="fld">Inner custom (inch)<input id="tdI" type="number" inputmode="decimal" step="0.5" value="'+st.i+'"></label>'+
+  '<div class="ms" style="margin:4px 0"><b>OUTER walls</b> (outside of house)</div>'+rowH("do")+'<label class="fld">Outer custom (inch)<input id="tdO" inputmode="decimal" value="'+st.o+'"></label>'+
+  '<div class="ms" style="margin:4px 0"><b>INNER walls</b> (partitions, toilet)</div>'+rowH("di")+'<label class="fld">Inner custom (inch)<input id="tdI" inputmode="decimal" value="'+st.i+'"></label>'+
   '<div class="row"><button class="bb" id="tdX">Cancel</button><button class="bb ok" id="tdOk">Save</button></div>',function(box){
   function upd(){box.querySelectorAll("[data-do]").forEach(function(b){b.classList.toggle("on",Math.abs(+b.dataset.do-st.o)<0.01)});box.querySelectorAll("[data-di]").forEach(function(b){b.classList.toggle("on",Math.abs(+b.dataset.di-st.i)<0.01)})}
   box.querySelectorAll("[data-do]").forEach(function(b){b.onclick=function(){st.o=+b.dataset.do;$("tdO").value=st.o;upd()}});box.querySelectorAll("[data-di]").forEach(function(b){b.onclick=function(){st.i=+b.dataset.di;$("tdI").value=st.i;upd()}});
-  $("tdO").oninput=function(){var v=parseFloat(this.value);if(v>=2&&v<=36)st.o=v;upd()};$("tdI").oninput=function(){var v=parseFloat(this.value);if(v>=2&&v<=36)st.i=v;upd()};
+  $("tdO").oninput=function(){var v=parseInch(this.value);if(v>=2&&v<=36)st.o=v;upd()};$("tdI").oninput=function(){var v=parseInch(this.value);if(v>=2&&v<=36)st.i=v;upd()};
   $("tdX").onclick=closeModal;$("tdOk").onclick=function(){snapshot();m.tout=Math.round(st.o*4)/4;m.tin=Math.round(st.i*4)/4;closeModal();changed();updCtx();toast("Defaults: outer "+thTxt(m.tout)+" / inner "+thTxt(m.tin))};upd()})}
 /* thickness for the next walls drawn */
 function newWallPopup(){var m=S.meta,cur=UI.wth||m.tout;
  modal('<div class="mt">New walls thickness</div><div class="ms">Walls you draw next get this thickness. Change any wall later with the <b>Wall</b> tool.</div><div class="grid2" style="grid-template-columns:repeat(4,minmax(0,1fr))">'+THP.map(function(p){return '<button class="bb'+(Math.abs(p[0]-cur)<0.01?' on':'')+'" data-th="'+p[0]+'" style="border-left:6px solid '+thCol(p[0])+'">'+thTxt(p[0])+'<small>'+p[1]+' · '+p[2]+'</small></button>'}).join("")+'</div>'+
-  '<label class="fld">Custom (inches)<input id="nwC" type="number" inputmode="decimal" step="0.5" min="2" max="36" value="'+cur+'"></label><div class="row"><button class="bb" id="nwX">Cancel</button><button class="bb ok" id="nwOk">Use custom</button></div>',function(box){
+  '<label class="fld">Custom (inches)<input id="nwC" inputmode="decimal" value="'+cur+'"></label><div class="row"><button class="bb" id="nwX">Cancel</button><button class="bb ok" id="nwOk">Use custom</button></div>',function(box){
   function use(v){UI.wth=v;UI.kind=v>=8?"O":"I";closeModal();updCtx();toast("Next walls: "+thTxt(v)+" ("+thName(v)+")")}
   box.querySelectorAll("[data-th]").forEach(function(b){b.onclick=function(){use(+b.dataset.th)}});$("nwX").onclick=closeModal;
-  $("nwOk").onclick=function(){var v=parseFloat($("nwC").value);if(!(v>=2&&v<=36)){toast("Enter 2 to 36 inches");return}use(Math.round(v*4)/4)}})}
+  $("nwOk").onclick=function(){var v=parseInch($("nwC").value);if(!(v>=2&&v<=36)){toast("Enter 2 to 36 inches");return}use(Math.round(v*4)/4)}})}
 /* new toilet label: its inside (partition) walls without own thickness become inner walls (default 4.5") */
 function toiletInner(x,y){var RI=roomsInfo(),f=faceAt(x,y,RI.faces);if(!f)return;var n=0,P=f.pts;
  for(var i=0;i<P.length;i++){var a=P[i],b=P[(i+1)%P.length],s=S.segs.find(function(q){return (q.a===a.id&&q.b===b.id)||(q.a===b.id&&q.b===a.id)});if(!s||s.th>0||s.k==="I")continue;
@@ -651,13 +653,14 @@ function detailsPopup(){var m=S.meta;
   '<label class="fld">Revisions (one per line: description | date)<textarea id="dRv" rows="3" style="display:block;width:100%;font-size:16px;padding:8px;border:1.5px solid #b8c6d8;border-radius:10px;-webkit-user-select:text;user-select:text" placeholder="First issue | 14/11/2026">'+esc(m.revs||"")+'</textarea></label>'+
   '<label class="fld">Site / place<input id="dS" value="'+escH(m.site)+'" placeholder="e.g. TS No. 10/1913/4, Ramanathapuram"></label><label class="fld">Date<input id="dD" type="date" value="'+escH(m.date||today())+'"></label>'+
   '<div class="row"><button class="bb '+(m.dbl?"on":"")+'" id="dDbl">Double-line walls</button><button class="bb '+(m.dbl?"":"on")+'" id="dSgl">Single line</button></div>'+
-  '<div class="ms" style="margin:10px 0 0"><b>Default wall thickness</b> · each wall can have its own size with the Wall tool (4½" / 6" / 8" / 9")</div><div class="row"><label class="fld">Outer wall (inch)<input id="dTo" type="number" inputmode="decimal" value="'+m.tout+'"></label><label class="fld">Inner wall (inch)<input id="dTi" type="number" inputmode="decimal" value="'+m.tin+'"></label></div>'+
-  '<label class="fld">Floor height of this level (ft, floor to floor)<input id="dWh" type="number" inputmode="decimal" value="'+wallH()+'"></label><label class="fld">PDF paper<select id="dP"><option'+(m.paper==="A3"?" selected":"")+'>A3</option><option'+(m.paper==="A4"?" selected":"")+'>A4</option></select></label>'+
+  '<div class="ms" style="margin:10px 0 0"><b>Default wall thickness</b> · each wall can have its own size with the Wall tool (4½" / 6" / 8" / 9")</div><div class="row"><label class="fld">Outer wall (inch)<input id="dTo" inputmode="decimal" value="'+m.tout+'"></label><label class="fld">Inner wall (inch)<input id="dTi" inputmode="decimal" value="'+m.tin+'"></label></div>'+
+  '<label class="fld">Floor height of this level (ft, floor to floor)<input id="dWh" inputmode="decimal" value="'+wallH()+'"></label><label class="fld">PDF paper<select id="dP"><option'+(m.paper==="A3"?" selected":"")+'>A3</option><option'+(m.paper==="A4"?" selected":"")+'>A4</option></select></label>'+
   '<div class="row"><button class="bb" id="dX">Cancel</button><button class="bb ok" id="dOk">Save</button></div>',function(){var dbl=m.dbl;
   $("dDbl").onclick=function(){dbl=true;$("dDbl").classList.add("on");$("dSgl").classList.remove("on")};$("dSgl").onclick=function(){dbl=false;$("dSgl").classList.add("on");$("dDbl").classList.remove("on")};
   $("dX").onclick=closeModal;$("dOk").onclick=function(){snapshot();m.name=$("dN").value.trim()||defaultName();m.owner=$("dO").value.trim();m.site=$("dS").value.trim();m.date=$("dD").value||today();m.dbl=dbl;m.proj=$("dPr").value.trim();m.ttl=$("dTt").value.trim()||"Ground Floor Plan";m.dno=$("dNo").value.trim()||"A101";m.drawn=$("dBy").value.trim();m.chk=$("dCk").value.trim();m.revs=$("dRv").value;
-   var to=parseFloat($("dTo").value),ti=parseFloat($("dTi").value);if(to>0&&to<36)m.tout=to;if(ti>0&&ti<36)m.tin=ti;m.paper=$("dP").value;var wh=parseFloat($("dWh").value);if(wh>=7&&wh<=30){m.wh=wh;curLv().h=wh}closeModal();changed();updTitle()}})}
+   var to=parseInch($("dTo").value),ti=parseInch($("dTi").value);if(to>0&&to<36)m.tout=to;if(ti>0&&ti<36)m.tin=ti;m.paper=$("dP").value;var wh=parseFI($("dWh").value);if(!(wh>=7&&wh<=30))wh=parseFloat($("dWh").value);if(wh>=7&&wh<=30){m.wh=wh;curLv().h=wh}closeModal();changed();updTitle()}})}
 function helpPopup(){modal('<div class="mt">'+esc(APP)+'</div><div class="ms">'+esc(SUBT)+' · v'+esc(VERSION)+'</div><div class="ms" style="font-size:15px;line-height:1.5">'+
+ '<b>v2.1.8</b>: Coordinate Picker — tap R1–R3 on the plan; a placement click shows distances in metres (3 dp) or centimetres (1 dp). 1/8" snap. Points are stored once per drawing and show on every floor. Not in PDF/sheets. Footing view tab (interactive foundation plan). Align accepts a column as the reference, either tap order. Typed sizes accept 450cm / 4.5m / 4500mm (display stays feet-inches).<br>'+
  '<b>v2.1.7</b>: Beam default size is the thickness of the wall it sits on by 18 inch depth (Width = wall thickness is on by default; 9 inch fallback when there is no wall). Existing drawings are unchanged.<br>'+
  '<b>v2.1.6</b>: Added Elevation Design with wall projection, offset lines, sill/lintel levels, and an elevation element library (frames, balconies, louvers, cladding, lights, porch, gate). Each window can be Plain, Sunshade, or Box frame.<br>'+
  '<b>Draw</b>: drag the pen / finger along a wall. The length in feet shows on the line while you draw (1 grid = 1 ft). Lines snap straight (90°). Lift and drag again from the end to continue. A rough hand stroke with corners becomes straight walls.<br>'+

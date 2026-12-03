@@ -50,8 +50,18 @@ function levelsPopup(){var rows=S.L.map(function(L,i){return i}).reverse().map(f
 /* underlay: the level below in light grey (Revit "Underlay") */
 function drawUnderlay(){if(S.cur<1||!visOn("underlay"))return;var i=S.cur-1;withLevel(i,function(){g.save();g.globalAlpha=0.5;
  S.segs.forEach(function(s){var P=wallPoly(s);if(!P)return;g.beginPath();P.forEach(function(p,k){var q=w2s(p.x,p.y);k?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();g.fillStyle="#d9dee6";g.fill();g.strokeStyle="#aab4c2";g.lineWidth=1;g.stroke()});g.restore()})}
-/* feet-inch text parser: 10'6"  10'-6"  10 6  10.5  126" */
+/* feet-inch text parser: 10'6"  10'-6"  10 6  10.5  126"
+   Metric suffixes (input only; stored/displayed as feet): 450cm / 450 cm / 450 cms, 4.5m / 4.5 m, 4500mm / 4500 mm. */
 function parseFI(t){if(t==null)return NaN;t=String(t).trim().replace(/[′’]/g,"'").replace(/[″”]/g,'"');if(!t)return NaN;var neg=false;if(/^[-−]/.test(t)){neg=true;t=t.replace(/^[-−]\s*/,"")}if(/^\+/.test(t))t=t.slice(1).trim();var v=NaN;
- var m=t.match(/^(\d+(?:\.\d+)?)\s*'\s*-?\s*(\d+(?:\.\d+)?)?\s*"?$/);if(m)v=(+m[1])+(m[2]?(+m[2])/12:0);
- else if((m=t.match(/^(\d+(?:\.\d+)?)\s*"$/)))v=+m[1]/12;else if((m=t.match(/^(\d+)\s+(\d+(?:\.\d+)?)$/)))v=+m[1]+(+m[2])/12;else{var n=parseFloat(t);if(isFinite(n)&&/^\d*\.?\d+$/.test(t))v=n}
+ var met=t.match(/^(\d+(?:\.\d+)?)\s*(mm|cms?|m)\s*$/i);
+ if(met){var n=+met[1],u=met[2].toLowerCase();if(u==="mm")v=n/304.8;else if(u==="m")v=n/0.3048;else v=n/30.48}
+ else{var m=t.match(/^(\d+(?:\.\d+)?)\s*'\s*-?\s*(\d+(?:\.\d+)?)?\s*"?$/);if(m)v=(+m[1])+(m[2]?(+m[2])/12:0);
+  else if((m=t.match(/^(\d+(?:\.\d+)?)\s*"$/)))v=+m[1]/12;else if((m=t.match(/^(\d+)\s+(\d+(?:\.\d+)?)$/)))v=+m[1]+(+m[2])/12;
+  else if((m=t.match(/^(\d+)\s*-\s*(\d+(?:\.\d+)?)$/)))v=+m[1]+(+m[2])/12;else{var p=parseFloat(t);if(isFinite(p)&&/^\d*\.?\d+$/.test(t))v=p}}
  return neg?-v:v}
+function parseHasLenUnit(t){t=String(t||"").trim();return /^\d+(?:\.\d+)?\s*(mm|cms?|m)\s*$/i.test(t)||/'/.test(t)||/"$/.test(t)}
+/* Inch-stored fields: a plain number stays inches; a unit suffix (cm/m/mm or ft-in) is converted. */
+function parseInch(t){t=String(t==null?"":t).trim();if(!t)return NaN;if(parseHasLenUnit(t)){var ft=parseFI(t);return isFinite(ft)?ft*12:NaN}var n=parseFloat(t);return isFinite(n)?n:NaN}
+/* mm-stored fields (rebar): a plain number stays mm; a unit suffix is converted. */
+function parseMM(t){t=String(t==null?"":t).trim();if(!t)return NaN;if(parseHasLenUnit(t)){var ft=parseFI(t);return isFinite(ft)?ft*304.8:NaN}var n=parseFloat(t);return isFinite(n)?n:NaN}
+if(typeof module!=="undefined"&&module.exports)module.exports={parseFI:parseFI,parseInch:parseInch,parseMM:parseMM,parseHasLenUnit:parseHasLenUnit}
