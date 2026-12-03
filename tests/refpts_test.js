@@ -33,6 +33,12 @@ eq("B origin not A",gB[0].x1===18&&gB[0].y1===14,true);
 eq("old A origin gone on B",gB.every(function(s){return s.x1!==12||s.y1!==9}),true);
 eq("no guides without point",rp.rpGuides(null,refs).length,0);
 eq("no guides without refs",rp.rpGuides({x:1,y:1},[]).length,0);
+var pin=rp.rpPinGeom({x:40,y:80});
+eq("pin tip is the vertex x",pin.tx,40);
+eq("pin tip is the vertex y",pin.ty,80);
+eq("pin head offset up-right x",pin.hx>pin.tx,true);
+eq("pin head offset up-right y",pin.hy<pin.ty,true);
+eq("guides still end at vertex not head",gA[0].x2===0&&gA[0].y2===0,true);
 
 deep("sanitize keeps x,y only",rp.rpSanitize([{x:1,y:2,z:9,id:4},{x:"3",y:"4"}]),[{x:1,y:2},{x:3,y:4}]);
 deep("sanitize drops junk and caps at 3",rp.rpSanitize([{x:1,y:1},{x:NaN,y:2},null,{x:2,y:2},{x:3,y:3},{x:4,y:4}]),[{x:1,y:1},{x:2,y:2},{x:3,y:3}]);
