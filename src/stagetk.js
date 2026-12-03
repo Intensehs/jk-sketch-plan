@@ -46,6 +46,33 @@ function tkRow(id,name,unit,qty,note){var r={id:id,name:name,unit:unit,qty:+(+qt
  else r.qtyTxt=String(r.qty);return r}
 function qtyCell(r){if(r.qtyTxt)return r.qtyTxt;if(r.unit==="cu.ft"||r.unit==="cft")return r.qty+" cft / "+qtyM3(r.qty)+" m³";if(r.unit==="kg")return r.qty+" kg";return String(r.qty)}
 function qtyUnit(r){return r.unitDisp||r.unit||""}
+function tkKgm(d){return typeof kgm==="function"?kgm(d):d*d/162}
+function gchTypeOf(s,doc){if(!s)return null;if(typeof typeOf==="function"&&(!doc||doc===S)){var t=typeOf("wall",s);if(t&&t.ctor==="gch")return t}
+ if(s.ctor==="gch"||s.wt==="wGCH"){var L=doc&&doc.meta&&doc.meta.types&&doc.meta.types.wall||[];return L.find(function(x){return x.id===s.wt})||{id:"wGCH",ctor:"gch",th:s.th||9,gTh:20,rodDia:8,rodSp:12}}
+ var types=(doc&&doc.meta&&doc.meta.types&&doc.meta.types.wall)||[];var by=s.wt&&types.find(function(x){return x.id===s.wt});return by&&by.ctor==="gch"?by:null}
+function gchWallQty(s,H,ops,doc){var t=gchTypeOf(s,doc);if(!t)return null;
+ var L=s.L!=null?+s.L:(typeof segLen==="function"&&(!doc||doc===S)?segLen(s):0);if(!(L>0)&&s.a&&s.b)L=Math.hypot(s.b.x-s.a.x,s.b.y-s.a.y);
+ var th=t.th!=null?+t.th:((typeof wallIn==="function"&&(!doc||doc===S))?wallIn(s):(s.th||9));
+ var gTh=+t.gTh||20,rod=+t.rodDia||8,spIn=+t.rodSp||12,spFt=spIn/12,gIn=gTh/25.4,coreIn=Math.max(0,th-gIn);
+ var opA=0;(ops||[]).forEach(function(o){if(o.seg!==s.id)return;opA+=(o.w||3)*(typeof opH==="function"?opH(o):(o.h||7))});
+ var area=Math.max(0,L*H-opA),gVol=area*(gIn/12),conc=area*(coreIn/12),cent=area;
+ var nV=Math.max(2,Math.floor(L/spFt)+1),nH=Math.max(2,Math.floor(H/spFt)+1),barFt=nV*H+nH*L,steel=barFt*0.3048*tkKgm(rod);
+ var brickWas=L*(th/12)*H;return {L:L,H:H,th:th,gTh:gTh,rod:rod,spIn:spIn,area:area,gVol:gVol,conc:conc,cent:cent,steel:steel,barFt:barFt,brickWas:brickWas,nV:nV,nH:nH}}
+function gchTakeoff(doc){doc=tkDoc(doc);var tot={area:0,gVol:0,conc:0,cent:0,steel:0,brickWas:0,n:0,barFt:0};if(!doc||!doc.L)return tot;
+ doc.L.forEach(function(Lv,i){var H=Lv.h||10,ops=Lv.ops||[];
+  (Lv.segs||[]).forEach(function(s){var q=gchWallQty(s,H,ops,doc);if(!q)return;tot.n++;tot.area+=q.area;tot.gVol+=q.gVol;tot.conc+=q.conc;tot.cent+=q.cent;tot.steel+=q.steel;tot.brickWas+=q.brickWas;tot.barFt+=q.barFt})});
+ return tot}
+function gchSection(g){g=g||gchTakeoff();return {id:"gch",name:"Granite-centering hybrid",rows:[
+  tkRow("gch_gran_a","Interior granite face","sq.ft",g.area,"one face, openings deducted"),
+  tkRow("gch_gran_v","Granite volume","cu.ft",g.gVol,"area × granite thickness"),
+  tkRow("gch_cent","Exterior centering (one side)","sq.ft",g.cent,"permanent granite is the other face"),
+  tkRow("gch_conc","Core concrete pour","cu.ft",g.conc,"length × height × (wall − granite) thickness"),
+  tkRow("gch_stl","Steel rods both ways","kg",g.steel,(g.n||0)+" walls · 1 ft spacing · see type rod dia")
+ ]}}
+var GCH_EST=[{sec:"Granite-centering hybrid",id:"gch_gran_a",name:"Interior granite facing",unit:"sq.ft",rate:220,src:"gch_gran_a"},
+ {sec:"Granite-centering hybrid",id:"gch_cent",name:"Exterior centering (one side)",unit:"sq.ft",rate:48,src:"gch_cent"},
+ {sec:"Granite-centering hybrid",id:"gch_conc",name:"Core RCC pour",unit:"cu.ft",rate:280,src:"gch_conc"},
+ {sec:"Granite-centering hybrid",id:"gch_stl",name:"Hybrid wall steel rods",unit:"kg",rate:82,src:"gch_stl"}];
 
 /* --- basement sequence --- */
 function stageExcavation(doc){doc=tkDoc(doc);var cfg=stageCfg(doc),n=0,vol=0,note="footing + "+cfg.ws+" ft working space each side × depth";
@@ -97,7 +124,7 @@ var STAGE_EST=[{sec:"Stage-wise basement",id:"stg_exc",name:"Earthwork excavatio
  {sec:"Stage-wise basement",id:"stg_pb",name:"RCC plinth beam",unit:"cu.ft",rate:300,src:"stg_pb"},
  {sec:"Stage-wise basement",id:"stg_pbcent",name:"Plinth beam shuttering",unit:"sq.ft",rate:48,src:"stg_pbcent"}];
 function stageEnsureTpl(){if(typeof EST_TPL_DEFAULT==="undefined"||!Array.isArray(EST_TPL_DEFAULT))return;
- STAGE_EST.forEach(function(r){if(!EST_TPL_DEFAULT.some(function(x){return x.id===r.id}))EST_TPL_DEFAULT.push(Object.assign({},r))})}
+ STAGE_EST.concat(GCH_EST).forEach(function(r){if(!EST_TPL_DEFAULT.some(function(x){return x.id===r.id}))EST_TPL_DEFAULT.push(Object.assign({},r))})}
 stageEnsureTpl();
 
 var _qtyBuild0=typeof qtyBuild==="function"?qtyBuild:null;
@@ -108,8 +135,8 @@ if(typeof qtyTableHTML==="function"){qtyTableHTML=function(Q){var escF=typeof es
  if(Q.rooms&&Q.rooms.length){h+='<tr class="qh"><td colspan="4">Flooring per room</td></tr>';Q.rooms.forEach(function(r){h+='<tr><td>'+escF(r.name)+'</td><td class="qn">'+r.area+'</td><td>sq.ft</td><td>'+escF(r.level||"")+'</td></tr>'})}
  return h+'</tbody></table>'}}
 if(typeof estLinesFrom==="function"){var _elf0=estLinesFrom;estLinesFrom=function(Q,tpl,saved){var lines=_elf0(Q,tpl,saved),extra={};
- STAGE_EST.forEach(function(r){extra[r.id]=1;extra[r.src]=1});
- var on=stageCfg().on;return lines.filter(function(L){if(!extra[L.id]&&!extra[L.src])return true;return on||L.qty>0})}}
+ STAGE_EST.concat(GCH_EST).forEach(function(r){extra[r.id]=1;extra[r.src]=1});
+ var on=stageCfg().on;return lines.filter(function(L){if(!extra[L.id]&&!extra[L.src])return true;if(String(L.id||L.src||"").indexOf("gch_")===0)return L.qty>0;return on||L.qty>0})}}
 
 function stagePopupHTML(Q){var on=stageCfg().on,cfg=stageCfg(),gb=gbEffective(),escF=typeof esc==="function"?esc:function(s){return String(s)},fiF=typeof fi==="function"?fi:function(v){return v+" ft"};
  var h='<div class="mt">Quantity takeoff</div>';
@@ -136,4 +163,4 @@ if(typeof qtyPopup==="function"){qtyPopup=function(){function paint(){var Q=qtyB
  paint()}}
 if(typeof qtyDoExport==="function"){var _qde0=qtyDoExport;qtyDoExport=function(kind){var Q=qtyBuild();if(kind==="print"&&typeof qtyPrintHTML==="function"){qtyPrintHTML("Quantity takeoff",qtyTableHTML(Q));return}return _qde0.apply(this,arguments)}}
 
-if(typeof module!=="undefined"&&module.exports)module.exports={CFT_M3:CFT_M3,STAGE_WS:STAGE_WS,gbList:gbList,gbEffective:gbEffective,gbNorm:gbNorm,stageCfg:stageCfg,stageSet:stageSet,stageExcavation:stageExcavation,stagePcc:stagePcc,stageFtgRcc:stageFtgRcc,stageStub:stageStub,stageGradeBeams:stageGradeBeams,stagePlinth:stagePlinth,stageBasement:stageBasement,withStageSections:withStageSections,decorateQty:decorateQty,qtyM3:qtyM3,qtyCell:qtyCell,tkRow:tkRow,setGbOneSide:setGbOneSide,tkFtgOf:tkFtgOf,pbLines:pbLines};
+if(typeof module!=="undefined"&&module.exports)module.exports={CFT_M3:CFT_M3,STAGE_WS:STAGE_WS,gbList:gbList,gbEffective:gbEffective,gbNorm:gbNorm,stageCfg:stageCfg,stageSet:stageSet,stageExcavation:stageExcavation,stagePcc:stagePcc,stageFtgRcc:stageFtgRcc,stageStub:stageStub,stageGradeBeams:stageGradeBeams,stagePlinth:stagePlinth,stageBasement:stageBasement,withStageSections:withStageSections,decorateQty:decorateQty,qtyM3:qtyM3,qtyCell:qtyCell,tkRow:tkRow,setGbOneSide:setGbOneSide,tkFtgOf:tkFtgOf,pbLines:pbLines,gchWallQty:gchWallQty,gchTakeoff:gchTakeoff,gchSection:gchSection,gchTypeOf:gchTypeOf};

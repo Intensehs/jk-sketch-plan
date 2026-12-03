@@ -2,20 +2,24 @@
 var FAMN={wall:"Basic Wall",MD:"Main Door",D:"Single Door",TD:"Toilet Door",OP:"Opening",W:"Window",V:"Ventilator",col:"Concrete Column"};
 var TCATN={wall:"Wall",door:"Door",win:"Window",col:"Column"};
 /* Stage: Types - wall / door / window / column types used by the Wall, Door, Window and Column tools */
-function defTypes(){return {wall:[{id:"w45",name:'Brick 4½"',th:4.5},{id:"w6",name:'Block 6"',th:6},{id:"w8",name:'Block 8"',th:8},{id:"w9",name:'Brick 9"',th:9}],
+function defTypes(){return {wall:[{id:"w45",name:'Brick 4½"',th:4.5},{id:"w6",name:'Block 6"',th:6},{id:"w8",name:'Block 8"',th:8},{id:"w9",name:'Brick 9"',th:9},{id:"wGCH",name:"Granite-centering hybrid",th:9,ctor:"gch",gTh:20,rodDia:8,rodSp:12}],
  door:[{id:"dMD35",k:"MD",w:3.5,h:7},{id:"dMD4",k:"MD",w:4,h:7},{id:"dD3",k:"D",w:3,h:7},{id:"dD275",k:"D",w:2.75,h:7},{id:"dTD25",k:"TD",w:2.5,h:7},{id:"dTD225",k:"TD",w:2.25,h:7},{id:"dOP3",k:"OP",w:3,h:7},{id:"dOP4",k:"OP",w:4,h:7}],
  win:[{id:"nW4",k:"W",w:4,h:4,sill:3},{id:"nW3",k:"W",w:3,h:4,sill:3},{id:"nW5",k:"W",w:5,h:4,sill:3},{id:"nW6",k:"W",w:6,h:4,sill:3},{id:"nV2",k:"V",w:2,h:1.5,sill:7},{id:"nV15",k:"V",w:1.5,h:1.5,sill:7}],
  col:[{id:"c99",w:9,d:9},{id:"c912",w:9,d:12},{id:"c1212",w:12,d:12},{id:"c915",w:9,d:15},{id:"c1218",w:12,d:18}]}}
-function TY(cat){var m=S.meta;if(!m.types||typeof m.types!=="object")m.types=defTypes();var d=defTypes();Object.keys(d).forEach(function(k){if(!Array.isArray(m.types[k]))m.types[k]=d[k]});return m.types[cat]}
+function TY(cat){var m=S.meta;if(!m.types||typeof m.types!=="object")m.types=defTypes();var d=defTypes();Object.keys(d).forEach(function(k){if(!Array.isArray(m.types[k]))m.types[k]=d[k]});
+ if(cat==="wall"&&m.types.wall&&!m.types.wall.some(function(t){return t.id==="wGCH"||t.ctor==="gch"}))m.types.wall.push({id:"wGCH",name:"Granite-centering hybrid",th:9,ctor:"gch",gTh:20,rodDia:8,rodSp:12});
+ return m.types[cat]}
 function tById(cat,id){return id?TY(cat).find(function(t){return t.id===id})||null:null}
-function tFam(cat,t){return cat==="wall"?FAMN.wall:cat==="col"?FAMN.col:(FAMN[t.k]||t.k)}
+function tFam(cat,t){if(cat==="wall")return (t&&t.ctor==="gch")?"Granite-centering hybrid":FAMN.wall;return cat==="col"?FAMN.col:(FAMN[t.k]||t.k)}
 function tName(cat,t){if(!t)return "";if(t.name)return t.name;if(cat==="col")return t.w+'" x '+t.d+'"';return t.k+" "+fi(t.w)+" x "+fi(t.h)}
 function tFull(cat,t){return t?tFam(cat,t)+": "+tName(cat,t):"Custom (no type)"}
 function catOf(k,e){return k==="seg"?"wall":k==="col"?"col":k==="op"?(e&&e.type!=="D"?"win":"door"):null}
-function tMatch(cat,t,e){if(!t||!e)return false;if(cat==="wall")return Math.abs(wallIn(e)-t.th)<0.01;if(cat==="col")return (e.w===t.w&&e.d===t.d)||(e.w===t.d&&e.d===t.w);
+function wallCtor(e){if(e&&e.ctor)return e.ctor;if(e&&e.wt){var t=(S.meta&&S.meta.types&&S.meta.types.wall||[]).find(function(x){return x.id===e.wt});if(t&&t.ctor)return t.ctor}return ""}
+function tMatch(cat,t,e){if(!t||!e)return false;if(cat==="wall"){var tc=t.ctor||"",ec=wallCtor(e);if(tc==="gch"||ec==="gch")return tc==="gch"&&ec==="gch"&&Math.abs(wallIn(e)-t.th)<0.01&&(!e.wt||e.wt===t.id);return Math.abs(wallIn(e)-t.th)<0.01}
+ if(cat==="col")return (e.w===t.w&&e.d===t.d)||(e.w===t.d&&e.d===t.w);
  return opKind(e)===t.k&&Math.abs(e.w-t.w)<0.01&&Math.abs(opH(e)-t.h)<0.01}
 function typeOf(cat,e){if(!e)return null;var id=cat==="wall"?e.wt:cat==="col"?e.ct:e.ot,t=tById(cat,id);if(t&&tMatch(cat,t,e))return t;return TY(cat).find(function(x){return tMatch(cat,x,e)})||null}
-function applyType(cat,e,t){if(cat==="wall"){setWallTh(e,t.th);e.wt=t.id}else if(cat==="col"){var sw=e.w===t.d&&e.d===t.w&&t.w!==t.d;e.w=sw?t.d:t.w;e.d=sw?t.w:t.d;e.ct=t.id}
+function applyType(cat,e,t){if(cat==="wall"){setWallTh(e,t.th);e.wt=t.id;if(t.ctor==="gch")e.ctor="gch";else delete e.ctor}else if(cat==="col"){var sw=e.w===t.d&&e.d===t.w&&t.w!==t.d;e.w=sw?t.d:t.w;e.d=sw?t.w:t.d;e.ct=t.id}
  else{var was=e.type;e.type=kType(t.k);e.dk=e.type==="D"?t.k:undefined;e.w=t.w;e.h=t.h;if(t.sill!=null)e.sill=t.sill;else if(was!==e.type)e.sill=OPSILL[e.type];e.ot=t.id}}
 var CATK={wall:["seg","segs"],col:["col","cols"],door:["op","ops"],win:["op","ops"]};
 /* all instances of a type on every level: [{lv,e}] */
@@ -53,15 +57,21 @@ function newTypePopup(cat,base,key,done){var b=base||(key!=="sel"&&key!==cat&&ke
 function editTypePopup(cat,t,done,isNew){var st=JSON.parse(JSON.stringify(t)),n=isNew?0:allInst(cat,t).length,isDoor=cat==="door"||cat==="win";
  var kinds=cat==="door"?["MD","D","TD","OP"]:["W","V"];
  var f='<label class="fld">Type name<input id="etN" value="'+escH(tName(cat,st))+'"></label>';
- if(cat==="wall")f+='<label class="fld">Thickness (inch) - 4.5, 6, 8, 9 or any<input id="etT" inputmode="decimal" value="'+st.th+'"></label>';
+ if(cat==="wall"){f+='<label class="fld">Thickness (inch) - 4.5, 6, 8, 9 or any<input id="etT" inputmode="decimal" value="'+st.th+'"></label>';
+  f+='<label class="fld">Construction<select id="etCtor"><option value=""'+(st.ctor==="gch"?"":" selected")+'>Brick / solid block</option><option value="gch"'+(st.ctor==="gch"?" selected":"")+'>Granite-centering hybrid</option></select></label>';
+  f+='<div id="etGch"'+(st.ctor==="gch"?"":' style="display:none"')+'><div class="ms">Interior granite face, exterior centering (one side), core concrete pour. Steel rods both ways at 1 ft (spacing editable).</div>';
+  f+='<div class="row"><label class="fld">Granite thickness (mm)<input id="etGth" inputmode="decimal" value="'+(st.gTh||20)+'"></label><label class="fld">Rod dia (mm)<select id="etGdia">'+[8,10,12,16].map(function(d){return '<option value="'+d+'"'+(+(st.rodDia||8)===d?" selected":"")+'>'+d+" mm</option>"}).join("")+'</select></label><label class="fld">Rod spacing (inch)<input id="etGsp" inputmode="decimal" value="'+(st.rodSp||12)+'"></label></div></div>'}
  else if(cat==="col")f+='<div class="row"><label class="fld">Width (inch)<input id="etW" inputmode="decimal" value="'+st.w+'"></label><label class="fld">Depth (inch)<input id="etD" inputmode="decimal" value="'+st.d+'"></label></div>';
  else f+='<label class="fld">Family<select id="etK">'+kinds.map(function(k){return '<option value="'+k+'"'+(st.k===k?' selected':'')+'>'+FAMN[k]+' ('+k+')</option>'}).join("")+'</select></label><div class="row"><label class="fld">Width<input id="etW" value="'+fi(st.w)+'"></label><label class="fld">Height<input id="etH" value="'+fi(st.h)+'"></label>'+(cat==="win"?'<label class="fld">Sill<input id="etS" value="'+fi(st.sill!=null?st.sill:3)+'"></label>':'')+'</div>';
- modal('<div class="mt">'+(isNew?"New":"Edit")+' Type · '+(cat==="wall"?FAMN.wall:cat==="col"?FAMN.col:TCATN[cat])+'</div><div class="ms">'+(isNew?"Creates a new type you can pick in the Type Selector.":"Changes apply to all "+n+" instance"+(n===1?"":"s")+" on every level.")+'</div>'+f+
+ modal('<div class="mt">'+(isNew?"New":"Edit")+' Type · '+(cat==="wall"?(st.ctor==="gch"?"Granite-centering hybrid":FAMN.wall):cat==="col"?FAMN.col:TCATN[cat])+'</div><div class="ms">'+(isNew?"Creates a new type you can pick in the Type Selector.":"Changes apply to all "+n+" instance"+(n===1?"":"s")+" on every level.")+'</div>'+f+
   '<div class="row">'+(isNew?'':'<button class="bb" id="etDup">Duplicate…</button>')+(!isNew&&t.custom&&!n?'<button class="bb del" id="etDel">Delete type</button>':'')+'</div><div class="row"><button class="bb" id="etX">Cancel</button><button class="bb ok" id="etOk">OK</button></div>',function(box){
   $("etX").onclick=closeModal;if($("etDup"))$("etDup").onclick=function(){closeModal();setTimeout(function(){newTypePopup(cat,t,cat,done)},30)};
   if($("etDel"))$("etDel").onclick=function(){snapshot();var L=TY(cat),i=L.indexOf(t);if(i>=0)L.splice(i,1);closeModal();changed();updCtx();updProps();toast("Type deleted")};
+  if($("etCtor"))$("etCtor").onchange=function(){if($("etGch"))$("etGch").style.display=this.value==="gch"?"":"none"};
   $("etOk").onclick=function(){var nm=$("etN").value.trim(),v={};
-   if(cat==="wall"){v.th=parseInch($("etT").value);if(!(v.th>=2&&v.th<=36)){toast("Thickness 2 - 36 inch");return}}
+   if(cat==="wall"){v.th=parseInch($("etT").value);if(!(v.th>=2&&v.th<=36)){toast("Thickness 2 - 36 inch");return}
+    if($("etCtor")&&$("etCtor").value==="gch"){v.ctor="gch";v.gTh=parseFloat($("etGth")&&$("etGth").value)||20;v.rodDia=parseFloat($("etGdia")&&$("etGdia").value)||8;v.rodSp=parseFloat($("etGsp")&&$("etGsp").value)||12;if(!(v.gTh>0&&v.gTh<v.th*25.4)){toast("Granite thickness must be less than the wall");return}if(!(v.rodSp>0&&v.rodSp<=36)){toast("Rod spacing 1 - 36 inch");return}}
+    else{v.ctor=undefined;v.gTh=undefined;v.rodDia=undefined;v.rodSp=undefined}}
    else if(cat==="col"){v.w=parseInch($("etW").value);v.d=parseInch($("etD").value);if(!(v.w>=6&&v.w<=48&&v.d>=6&&v.d<=48)){toast("Column 6 - 48 inch");return}}
    else{v.k=$("etK").value;v.w=parseFI($("etW").value);v.h=parseFI($("etH").value);if($("etS"))v.sill=parseFI($("etS").value);if(!(v.w>0.5&&v.w<=16&&v.h>0.5&&v.h<=12)){toast("Check width / height");return}}
    var dup=TY(cat).find(function(x){return x!==t&&x.id!==st.id&&tName(cat,x)===nm});if(dup&&nm){toast("A type with that name exists");return}
@@ -74,6 +84,7 @@ function editTypeFor(key){var c=key==="sel"?selCat():(key==="op"?"door":key),t=k
  editTypePopup(c,t,function(){updCtx()})}
 /* ---------- creation hooks ---------- */
 var _addCol0=addCol;addCol=function(x,y,q){var c=_addCol0(x,y,q);if(c){var t=curType("col");if(t)c.ct=t.id}return c};
+if(typeof addSeg==="function"){var _addSegGch=addSeg;addSeg=function(a,b,k){var s=_addSegGch(a,b,k);if(s&&s.wt){var wt=tById("wall",s.wt);if(wt&&wt.ctor==="gch")s.ctor="gch";else if(s.ctor==="gch")delete s.ctor}return s}}
 /* ---------- clipboard (Copy / Paste aligned to current level) ---------- */
 /* Stage: Modify - Copy to Clipboard tool */
 function clipCopy(){var L=selEls().filter(function(r){return r.k!=="grid"&&r.k!=="sec"});if(!L.length){toast("Select elements, then Copy to clipboard");setTool("sel");return}
@@ -90,9 +101,9 @@ function clipPaste(){var C=UI.clip;if(!C||!C.items.length){toast("Clipboard empt
  C.items.forEach(function(it){if(it.k!=="op")return;var c=JSON.parse(JSON.stringify(it.e));if(!sm[c.seg])return;c.seg=sm[c.seg];if(S.ops.some(function(o){return o.seg===c.seg&&Math.abs(o.t-c.t)<0.02}))return;c.id=nid();delete c.pin;S.ops.push(c);out.push({k:"op",id:c.id})});
  planarize();changed();UI.tool="sel";setSel(out);markRail();toast(out.length+" pasted"+(same?" (offset 2' on same level)":" aligned on "+curLv().name))}
 /* ---------- Measure (tap 2 points / drag) ---------- */
-LINE2.meas=1;
-var _commit0=commitLine;commitLine=function(t,a,b){if(t!=="meas")return _commit0(t,a,b);var L=Math.hypot(b.x-a.x,b.y-a.y);UI.lp={a:{x:a.x,y:a.y},b:{x:b.x,y:b.y}};UI.meas={L:L,dx:Math.abs(b.x-a.x),dy:Math.abs(b.y-a.y)};
- showHud(fi(L));setTimeout(hideHud,2200);toast("Distance "+fi(L)+"  ·  ΔX "+fi(UI.meas.dx)+"  ·  ΔY "+fi(UI.meas.dy));updCtx();render()};
+if(typeof LINE2!=="undefined")LINE2.meas=1;
+if(typeof commitLine==="function"){var _commit0=commitLine;commitLine=function(t,a,b){if(t!=="meas")return _commit0(t,a,b);var L=Math.hypot(b.x-a.x,b.y-a.y);UI.lp={a:{x:a.x,y:a.y},b:{x:b.x,y:b.y}};UI.meas={L:L,dx:Math.abs(b.x-a.x),dy:Math.abs(b.y-a.y)};
+ showHud(fi(L));setTimeout(hideHud,2200);toast("Distance "+fi(L)+"  ·  ΔX "+fi(UI.meas.dx)+"  ·  ΔY "+fi(UI.meas.dy));updCtx();render()}}
 /* ---------- Room & Area, Tags ---------- */
 /* Stage: Room & Area - Area tool */
 function areaPopup(){var rows="",tot=0;S.L.forEach(function(L,i){withLevel(i,function(){if(!S.segs.length)return;var R=roomsInfo();rows+='<tr><td colspan="3" style="padding-top:8px"><b>'+esc(L.name)+'</b> · built-up '+sq(R.plinth)+' sq.ft · carpet '+sq(R.carpet)+'</td></tr>';tot+=R.plinth;
@@ -114,5 +125,6 @@ function footingPopup(){var f=ftgCfg();modal('<div class="mt">Foundation · Isol
  $("fgC").onclick=function(){closeModal();withLevel(0,function(){autoCols()});changed()};
  $("fgOk").onclick=function(){var w=parseFI($("fgW").value),l=parseFI($("fgL").value),d=parseFI($("fgD").value);if(!(w>=1.5&&w<=15&&l>=1.5&&l<=15&&d>=1&&d<=20)){toast("Check sizes");return}snapshot();S.meta.ftg={on:on,w:w,l:l,dep:d};closeModal();changed();toast(on?"Footings "+fi(w)+" x "+fi(l)+" under "+S.L[0].cols.length+" columns":"Footings off")}})}
 function ftgRects(){var f=ftgCfg();if(!f.on||S.cur!==0)return [];return S.cols.map(function(c){var a=(c.rot||0)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a),w=f.w/2,l=f.l/2;return [[-w,-l],[w,-l],[w,l],[-w,l]].map(function(p){return {x:c.x+p[0]*cs-p[1]*sn,y:c.y+p[0]*sn+p[1]*cs}})})}
-var _dsc0=drawStructCanvas;drawStructCanvas=function(){if(visOn("cols"))ftgRects().forEach(function(P){g.beginPath();P.forEach(function(p,i){var q=W2(p);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();g.strokeStyle="#64748b";g.lineWidth=1.2;g.setLineDash([7,4]);g.stroke();g.setLineDash([])});return _dsc0.apply(this,arguments)};
-var _pex0=planExtras;planExtras=function(d,R,k){if(visOn("cols"))ftgRects().forEach(function(P){d.poly(P.map(function(p){return R(p.x,p.y)}),{w:0.18,c:"#555555",dash:[1.5,0.9],L:"FOOTINGS"})});return _pex0.apply(this,arguments)};
+if(typeof drawStructCanvas==="function"){var _dsc0=drawStructCanvas;drawStructCanvas=function(){if(visOn("cols"))ftgRects().forEach(function(P){g.beginPath();P.forEach(function(p,i){var q=W2(p);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();g.strokeStyle="#64748b";g.lineWidth=1.2;g.setLineDash([7,4]);g.stroke();g.setLineDash([])});return _dsc0.apply(this,arguments)}}
+if(typeof planExtras==="function"){var _pex0=planExtras;planExtras=function(d,R,k){if(visOn("cols"))ftgRects().forEach(function(P){d.poly(P.map(function(p){return R(p.x,p.y)}),{w:0.18,c:"#555555",dash:[1.5,0.9],L:"FOOTINGS"})});return _pex0.apply(this,arguments)}}
+if(typeof module!=="undefined"&&module.exports)module.exports={defTypes:defTypes,tFam:tFam,tName:tName,tMatch:tMatch,wallCtor:wallCtor,applyType:applyType,TY:TY,tById:tById};
