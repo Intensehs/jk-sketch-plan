@@ -14,14 +14,25 @@ eq("example 1.200 m",rp.rpFmtDist(1.2/0.3048,"m"),"1.200 m");
 eq("example 3.010 m as cm",rp.rpFmtDist(3.010/0.3048,"cm"),"301.0 cm");
 
 var refs=[{x:0,y:0},{x:10,y:0},{x:0,y:10}];
-eq("label at origin m",rp.rpLabelText({x:0,y:0},refs,"m"),"Coordinates\nR1  0.000 m\nR2  3.048 m\nR3  3.048 m");
-eq("label at origin cm",rp.rpLabelText({x:0,y:0},refs,"cm"),"Coordinates\nR1  0.0 cm\nR2  304.8 cm\nR3  304.8 cm");
-eq("3-4-5 triangle m",rp.rpLabelText({x:3,y:4},[{x:0,y:0}],"m"),"Coordinates\nR1  1.524 m");
+eq("label at origin m",rp.rpLabelText({x:0,y:0},refs,"m"),"COORDINATES\nR1  0.000 m\nR2  3.048 m\nR3  3.048 m");
+eq("label at origin cm",rp.rpLabelText({x:0,y:0},refs,"cm"),"COORDINATES\nR1  0.0 cm\nR2  304.8 cm\nR3  304.8 cm");
+eq("3-4-5 triangle m",rp.rpLabelText({x:3,y:4},[{x:0,y:0}],"m"),"COORDINATES\nR1  1.524 m");
 eq("empty refs",rp.rpLabelText({x:1,y:1},[],"m"),"");
-eq("header only Coordinates",rp.rpLabelText({x:0,y:0},refs,"m").split("\n")[0],"Coordinates");
+eq("header COORDINATES",rp.rpLabelText({x:0,y:0},refs,"m").split("\n")[0],"COORDINATES");
 eq("no element name in overlay",/footing|corner|column|wall/i.test(rp.rpLabelText({x:0,y:0},refs,"m")),false);
-eq("html has Coordinates header",rp.rpLabelHTML({x:0,y:0},refs,"m").indexOf('class="rp-h">Coordinates')>=0,true);
+eq("html has COORDINATES header",rp.rpLabelHTML({x:0,y:0},refs,"m").indexOf('class="rp-h">COORDINATES')>=0,true);
+eq("html teal rows",rp.rpLabelHTML({x:0,y:0},refs,"m").indexOf("rp-dot")>=0&&rp.rpLabelHTML({x:0,y:0},refs,"m").indexOf("rp-k")>=0&&rp.rpLabelHTML({x:0,y:0},refs,"m").indexOf("rp-v")>=0,true);
 eq("html three rows",rp.rpLabelHTML({x:0,y:0},refs,"m").split("rp-r").length-1,3);
+eq("teal token",rp.RP_TEAL,"#0d9488");
+
+var gA=rp.rpGuides({x:12,y:9},refs),gB=rp.rpGuides({x:18,y:14},refs);
+eq("guides three segments",gA.length,3);
+deep("guides from A to R1",gA[0],{x1:12,y1:9,x2:0,y2:0});
+deep("guides from A to R2",gA[1],{x1:12,y1:9,x2:10,y2:0});
+eq("B origin not A",gB[0].x1===18&&gB[0].y1===14,true);
+eq("old A origin gone on B",gB.every(function(s){return s.x1!==12||s.y1!==9}),true);
+eq("no guides without point",rp.rpGuides(null,refs).length,0);
+eq("no guides without refs",rp.rpGuides({x:1,y:1},[]).length,0);
 
 deep("sanitize keeps x,y only",rp.rpSanitize([{x:1,y:2,z:9,id:4},{x:"3",y:"4"}]),[{x:1,y:2},{x:3,y:4}]);
 deep("sanitize drops junk and caps at 3",rp.rpSanitize([{x:1,y:1},{x:NaN,y:2},null,{x:2,y:2},{x:3,y:3},{x:4,y:4}]),[{x:1,y:1},{x:2,y:2},{x:3,y:3}]);

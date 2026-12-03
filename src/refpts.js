@@ -1,25 +1,26 @@
-/* ===== Coordinate Picker: R1–R3 markers + compact m/cm overlay =====
+/* ===== Coordinate Picker: R1–R3 markers + compact teal Coordinates overlay =====
    Stored once per drawing on S.meta.rp (not per level, not an element).
-   Drawn on every plan; skipped on sheets / PDF / DXF / BOQ. Older files without meta.rp open as empty. */
-var RP_FT_M=0.3048, RP_TTL=4000, RP_PLACE={draw:1,col:1,meas:1,dim:1,beam:1,rail:1,grid:1,dline:1,sec:1,spot:1,bound:1,cwall:1,proom:1,furn:1,elec:1,open:1,text:1};
+   Drawn on every plan; skipped on sheets / PDF / DXF / BOQ. Older files without meta.rp open as empty.
+   Dashed guides exist only while the overlay is showing (UI._rpAt); never saved. */
+var RP_FT_M=0.3048, RP_TTL=4000, RP_TEAL="#0d9488", RP_TEAL_DK="#0f766e", RP_PLACE={draw:1,col:1,meas:1,dim:1,beam:1,rail:1,grid:1,dline:1,sec:1,spot:1,bound:1,cwall:1,proom:1,furn:1,elec:1,open:1,text:1};
 function rpFtToM(ft){return ft*RP_FT_M}
 function rpFmtDist(ft,unit){var m=rpFtToM(ft);return unit==="cm"?(m*100).toFixed(1)+" cm":m.toFixed(3)+" m"}
-function rpLine(i,ft,unit){return "R"+(i+1)+"  "+rpFmtDist(ft,unit)}
-function rpLabelLines(pt,refs,unit){if(!pt||!refs||!refs.length)return [];return refs.map(function(r,i){return rpLine(i,Math.hypot(pt.x-r.x,pt.y-r.y),unit||"m")})}
-function rpLabelText(pt,refs,unit){var L=rpLabelLines(pt,refs,unit);return L.length?["Coordinates"].concat(L).join("\n"):""}
-function rpLabelHTML(pt,refs,unit){var L=rpLabelLines(pt,refs,unit);if(!L.length)return "";return '<div class="rp-h">Coordinates</div>'+L.map(function(s){return '<div class="rp-r">'+s+"</div>"}).join("")}
+function rpLabelRows(pt,refs,unit){if(!pt||!refs||!refs.length)return [];return refs.map(function(r,i){return {k:"R"+(i+1),v:rpFmtDist(Math.hypot(pt.x-r.x,pt.y-r.y),unit||"m")}})}
+function rpLabelText(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);return L.length?["COORDINATES"].concat(L.map(function(r){return r.k+"  "+r.v})).join("\n"):""}
+function rpLabelHTML(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);if(!L.length)return "";return '<div class="rp-h">COORDINATES</div>'+L.map(function(r){return '<div class="rp-r"><span class="rp-dot"></span><span class="rp-k">'+r.k+'</span><span class="rp-v">'+r.v+"</span></div>"}).join("")}
+function rpGuides(at,refs){if(!at||!refs||!refs.length||!isFinite(+at.x)||!isFinite(+at.y))return [];return refs.map(function(r){return {x1:+at.x,y1:+at.y,x2:+r.x,y2:+r.y}})}
 function rpUnit(){if(UI&&(UI.refUnit==="cm"||UI.refUnit==="m"))return UI.refUnit;var u=(typeof LS!=="undefined")?LS.get("jksp_refunit","m"):"m";if(UI)UI.refUnit=u==="cm"?"cm":"m";return (UI&&UI.refUnit)||"m"}
 function rpSetUnit(u){u=u==="cm"?"cm":"m";if(UI)UI.refUnit=u;if(typeof LS!=="undefined")LS.set("jksp_refunit",u)}
 function rpSanitize(arr){if(!Array.isArray(arr))return [];var out=[];for(var i=0;i<arr.length&&out.length<3;i++){var p=arr[i];if(!p||!isFinite(+p.x)||!isFinite(+p.y))continue;out.push({x:+p.x,y:+p.y})}return out}
 function rpPts(){return (typeof S!=="undefined"&&S&&S.meta)?rpSanitize(S.meta.rp):[]}
 function rpStore(arr){if(typeof S==="undefined"||!S)return;S.meta=S.meta||{};var a=rpSanitize(arr);if(!a.length)delete S.meta.rp;else S.meta.rp=a}
 function rpReady(){return rpPts().length>=3}
-function rpHide(){var el=typeof $==="function"?$("refdist"):null;if(el)el.style.display="none";if(UI)UI._rpAt=null;if(rpShow._t){clearTimeout(rpShow._t);rpShow._t=0}}
+function rpHide(){var had=UI&&UI._rpAt;var el=typeof $==="function"?$("refdist"):null;if(el)el.style.display="none";if(UI)UI._rpAt=null;if(rpShow._t){clearTimeout(rpShow._t);rpShow._t=0}if(had&&typeof render==="function")render()}
 function rpShow(x,y){if(!rpReady()||typeof $!=="function")return;var el=$("refdist");if(!el||typeof w2s!=="function")return;
  var scr=w2s(x,y);el.innerHTML=rpLabelHTML({x:x,y:y},rpPts(),rpUnit());el.style.display="block";
  el.style.left=Math.max(8,Math.min((typeof CW==="number"?CW:innerWidth)-8,scr.x))+"px";
  el.style.top=Math.max(8,scr.y)+"px";
- UI._rpAt={x:x,y:y};clearTimeout(rpShow._t);rpShow._t=setTimeout(rpHide,RP_TTL)}
+ UI._rpAt={x:x,y:y};clearTimeout(rpShow._t);rpShow._t=setTimeout(rpHide,RP_TTL);if(typeof render==="function")render()}
 function rpOnWorld(x,y){if(!rpReady()||(UI&&(UI.clean||UI.elev))||x==null||y==null||!isFinite(x)||!isFinite(y))return;rpShow(x,y)}
 function rpPlaceRef(w){var p=typeof snapPick==="function"?snapPick(w):{x:w.x,y:w.y};var pts=rpPts().slice();
  if(pts.length>=3){toast("Coordinate Picker: R1–R3 already set · tap Clear to reset");if(typeof render==="function")render();return}
@@ -27,11 +28,19 @@ function rpPlaceRef(w){var p=typeof snapPick==="function"?snapPick(w):{x:w.x,y:w
  pts.push({x:p.x,y:p.y});rpStore(pts);var n=pts.length;
  toast("R"+n+" set"+(p.snap?" (snapped to "+p.snap+")":"")+(n<3?" · tap R"+(n+1):" · place a corner to see distances"));
  if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}}
+function rpRoundRect(x,y,w,h,r){if(g.roundRect){g.beginPath();g.roundRect(x,y,w,h,r);return}g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function rpDrawGuides(){var at=UI&&UI._rpAt,pts=rpPts();if(!at||!pts.length||!g||(UI&&(UI.clean||UI.elev)))return;
+ var a=w2s(at.x,at.y);g.save();g.strokeStyle=RP_TEAL;g.lineWidth=1.35;g.setLineDash([5.5,4]);g.globalAlpha=.92;
+ pts.forEach(function(p){var b=w2s(p.x,p.y);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()});
+ g.setLineDash([]);g.globalAlpha=1;g.beginPath();g.arc(a.x,a.y,3.6,0,7);g.fillStyle="#fff";g.fill();g.strokeStyle=RP_TEAL;g.lineWidth=1.8;g.stroke();g.restore()}
 function rpDrawMarkers(){var pts=rpPts();if(!pts.length||!g||(UI&&(UI.clean||UI.elev)))return;g.save();g.textAlign="center";g.textBaseline="middle";
- pts.forEach(function(p,i){var q=w2s(p.x,p.y);g.beginPath();g.arc(q.x,q.y,8,0,7);g.fillStyle="#0f766e";g.fill();g.strokeStyle="#fff";g.lineWidth=2;g.stroke();
-  g.beginPath();g.moveTo(q.x-11,q.y);g.lineTo(q.x+11,q.y);g.moveTo(q.x,q.y-11);g.lineTo(q.x,q.y+11);g.strokeStyle="#0f766e";g.lineWidth=1.4;g.stroke();
-  var lab="R"+(i+1);g.font="bold 12px Roboto,Arial";g.lineWidth=3;g.strokeStyle="rgba(255,255,255,.92)";g.strokeText(lab,q.x+16,q.y-12);g.fillStyle="#0f766e";g.fillText(lab,q.x+16,q.y-12)});
+ pts.forEach(function(p,i){var q=w2s(p.x,p.y);
+  g.save();g.shadowColor="rgba(13,148,136,.55)";g.shadowBlur=12;g.beginPath();g.arc(q.x,q.y,5,0,7);g.fillStyle=RP_TEAL;g.fill();g.restore();
+  g.beginPath();g.arc(q.x,q.y,5,0,7);g.fillStyle=RP_TEAL;g.fill();g.strokeStyle="#fff";g.lineWidth=2;g.stroke();
+  var lab="R"+(i+1);g.font="bold 10px Roboto,Arial";var tw=g.measureText(lab).width,pad=5,th=14,tx=q.x+9,ty=q.y-16;
+  g.fillStyle=RP_TEAL;rpRoundRect(tx,ty-th/2,tw+pad*2,th,7);g.fill();g.fillStyle="#fff";g.fillText(lab,tx+pad+tw/2,ty+.2)});
  g.restore()}
+function rpPaintOverlay(){if(UI&&(UI.clean||UI.elev))return;rpDrawGuides();rpDrawMarkers()}
 function rpStatus(){var n=rpPts().length;return n>=3?"R1 R2 R3":n===2?"R1 R2 · tap R3":n===1?"R1 · tap R2":"Tap R1"}
 
 if(typeof ICO==="object")Object.assign(ICO,{refpts:'<circle cx="6" cy="18" r="2.4"/><circle cx="12" cy="6" r="2.4"/><circle cx="19" cy="14" r="2.4"/><path d="M6 18 12 6M12 6l7 8" stroke-dasharray="2 2"/>'});
@@ -47,16 +56,19 @@ if(typeof tapTool==="function"){var _rpTapTool=tapTool;tapTool=function(w){if(UI
 if(typeof tapDraw==="function"){var _rpTapDraw=tapDraw;tapDraw=function(w){_rpTapDraw.apply(this,arguments);var p=UI.chainFree||(UI.chain&&typeof pt==="function"&&pt(UI.chain));if(p)rpOnWorld(p.x,p.y)}}
 if(typeof commitStroke==="function"){var _rpCommitStroke=commitStroke;commitStroke=function(start,pv){_rpCommitStroke.apply(this,arguments);var last=pv&&pv.length?pv[pv.length-1].b:start;if(last)rpOnWorld(last.x,last.y)}}
 if(typeof commitLine==="function"){var _rpCommitLine=commitLine;commitLine=function(t,a,b){_rpCommitLine.apply(this,arguments);if(b)rpOnWorld(b.x,b.y)}}
-if(typeof paint==="function"){var _rpPaint=paint;paint=function(){_rpPaint.apply(this,arguments);try{if(!(UI&&(UI.clean||UI.elev)))rpDrawMarkers()}catch(e){}}}
+if(typeof paint==="function"){var _rpPaint=paint;paint=function(){_rpPaint.apply(this,arguments);try{rpPaintOverlay()}catch(e){}}}
 if(typeof onDown==="function"){var _rpOnDown=onDown;onDown=function(e){rpHide();return _rpOnDown.apply(this,arguments)}}
+if(typeof setTool==="function"){var _rpSetTool=setTool;setTool=function(t){if(UI&&t!==UI.tool)rpHide();return _rpSetTool.apply(this,arguments)}}
+if(typeof setClean==="function"){var _rpSetClean=setClean;setClean=function(on){if(on)rpHide();return _rpSetClean.apply(this,arguments)}}
 if(typeof updCtx==="function"){var _rpUpdCtx=updCtx;updCtx=function(){_rpUpdCtx.apply(this,arguments);var c=typeof $==="function"?$("ctx"):null;if(!c||(UI&&UI.clean))return;
+ if(UI.tool==="refpts"){var ctl=c.querySelector(".ctl");if(ctl)ctl.classList.add("rp-on")}
  if(UI.tool!=="refpts"&&!rpPts().length)return;
- var h=CDV+'<span class="cnt">'+rpStatus()+'</span>'+cbI("rpunit","","Unit "+(rpUnit()==="cm"?"cm":"m"),"metres (3 decimals) or centimetres (1 decimal)",true)+cbI("rpclear","x","Clear","Clear Coordinate Picker R1–R3",false,"warn");
+ var h=CDV+'<span class="cnt">'+rpStatus()+'</span>'+cbI("rpunit","","Unit "+(rpUnit()==="cm"?"cm":"m"),"metres (3 decimals) or centimetres (1 decimal)",true)+cbI("rpclear","x","Clear","Clear Coordinate Picker R1–R3",false);
  c.insertAdjacentHTML("beforeend",h);c.querySelectorAll("[data-c]").forEach(function(b){if(b.dataset.c==="rpunit"||b.dataset.c==="rpclear")b.onclick=function(){ctxAction(b.dataset.c)}})}}
 if(typeof ctxAction==="function"){var _rpCtxAction=ctxAction;ctxAction=function(k){if(k==="rpunit"){rpSetUnit(rpUnit()==="cm"?"m":"cm");if(UI._rpAt)rpShow(UI._rpAt.x,UI._rpAt.y);updCtx();toast("Coordinate Picker distances in "+(rpUnit()==="cm"?"cm (1 decimal)":"m (3 decimals)"));return}
  if(k==="rpclear"){if(typeof snapshot==="function")snapshot();rpStore([]);rpHide();if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}toast("Coordinate Picker cleared");return}
  return _rpCtxAction.apply(this,arguments)}}
 if(typeof newDrawing==="function"){var _rpNew=newDrawing;newDrawing=function(){rpHide();return _rpNew.apply(this,arguments)}}
 
-if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,ftToM:rpFtToM,show:rpShow,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit}}
-if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelLines:rpLabelLines,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,RP_FT_M:RP_FT_M};
+if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,rows:rpLabelRows,guides:rpGuides,ftToM:rpFtToM,show:rpShow,hide:rpHide,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit}}
+if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL};

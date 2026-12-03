@@ -37,9 +37,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff;font-family:Robot
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #hud{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#e8590c;color:#fff;font-weight:700;font-size:26px;padding:4px 16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;display:none;white-space:nowrap}
 #dimtip{position:absolute;pointer-events:none;display:none;background:#e8590c;color:#fff;font-weight:700;font-size:18px;padding:5px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.28);white-space:nowrap;z-index:6;transform:translate(-50%,-130%);letter-spacing:.2px}
-#refdist{position:absolute;pointer-events:none;display:none;background:#fff;color:#172b45;font-weight:600;font-size:12px;line-height:1.25;padding:5px 8px 6px;border-radius:6px;border:1px solid #d5deea;box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;z-index:7;transform:translate(-50%,-140%);letter-spacing:0;min-width:0}
-#refdist .rp-h{font-size:10px;font-weight:600;color:#64748b;margin:0 0 3px;line-height:1.1}
-#refdist .rp-r{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02px;line-height:1.28}
+#refdist{position:absolute;pointer-events:none;display:none;background:#fff;color:#172b45;border-radius:10px;border:1px solid rgba(13,148,136,.22);box-shadow:0 6px 18px rgba(13,148,136,.16),0 1px 3px rgba(15,23,42,.08);z-index:7;transform:translate(14px,10px);min-width:128px;overflow:hidden;padding:0 0 5px;box-sizing:border-box}
+#refdist:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#0d9488}
+#refdist .rp-h{background:#f0fdfa;color:#0f766e;font-size:9px;font-weight:700;letter-spacing:.1em;line-height:1.1;padding:6px 12px 5px 14px;text-transform:uppercase}
+#refdist .rp-r{display:flex;align-items:center;gap:6px;padding:2px 12px 1px 14px;font-size:12px;line-height:1.3}
+#refdist .rp-dot{width:6px;height:6px;border-radius:50%;background:#0d9488;flex:0 0 auto}
+#refdist .rp-k{color:#64748b;font-weight:600;min-width:1.4em}
+#refdist .rp-v{margin-left:auto;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;letter-spacing:.01em;padding-left:10px}
 #info{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.92);border:1px solid #d5deea;border-radius:10px;padding:4px 10px;font-size:13px;pointer-events:none;max-width:70%}
 #hint{position:absolute;left:8px;bottom:42px;text-align:left;background:rgba(22,54,92,.88);color:#fff;border-radius:10px;padding:4px 10px;font-size:12px;pointer-events:none;max-width:80%}
 #tools{grid-area:tools;min-width:0;display:flex;justify-content:space-around;gap:2px;padding:4px 2px calc(4px + env(safe-area-inset-bottom));background:#16365c}
@@ -185,6 +189,7 @@ html,body{font-family:"Inter","Roboto","Noto Sans","Noto Sans Tamil",system-ui,-
 #tools .tool small{display:none}
 #tools .tool:hover{background:#eef2f7;color:var(--ink)}
 #tools .tool.on{background:var(--accs);color:var(--acc);box-shadow:inset 0 0 0 1px #c7d7fb}
+#tools .tool[data-t="refpts"].on,.tool[data-t="refpts"].on{background:#0d9488;color:#fff;box-shadow:none}
 #tools .tool.act{background:transparent}
 #tools .tool.act:hover{background:#eef2f7}
 .rph{width:100%;text-align:center;font-size:7.5px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;color:var(--ink3);padding:6px 1px 2px;border-top:1px solid var(--line);margin-top:3px;line-height:1;white-space:nowrap;overflow:hidden}
@@ -203,6 +208,8 @@ html,body{font-family:"Inter","Roboto","Noto Sans","Noto Sans Tamil",system-ui,-
 .cb.lvb{background:#f8fafc;border-color:var(--line)}
 .ctl{display:flex;align-items:center;gap:5px;padding:0 8px 0 5px;font-size:12px;font-weight:650;color:var(--ink);white-space:nowrap;border-right:1px solid var(--line);margin-right:2px;height:22px}
 .ctl svg{width:15px;height:15px;color:var(--acc)}
+.ctl.rp-on{color:#0f766e}
+.ctl.rp-on svg{color:#0d9488}
 .cdv{width:1px;height:18px;background:var(--line);flex:0 0 auto;margin:0 2px}
 .cnt{font-size:12px;color:var(--acc);font-weight:650}
 .tsel{height:28px;font-size:12px;font-weight:550;color:var(--ink);border:1px solid #cbd5e1;border-radius:7px;background:#fff;padding:0 6px;max-width:230px;flex:0 0 auto}
@@ -309,6 +316,7 @@ html[data-theme=dark],[data-theme=dark] body{background:#121212;color:var(--ink)
 [data-theme=dark] .tb,[data-theme=dark] #top .tb,[data-theme=dark] #fxBar .tb{color:var(--ink2)}
 [data-theme=dark] .tb:hover,[data-theme=dark] #tools .tool:hover,[data-theme=dark] #tools .tool.act:hover,[data-theme=dark] .cb:hover{background:#2f2b27;color:var(--ink)}
 [data-theme=dark] .tb.on,[data-theme=dark] #tools .tool.on,[data-theme=dark] #v3rail .tool.on{background:#3a3226;color:#e0bd72;box-shadow:inset 0 0 0 1px #6b5733}
+[data-theme=dark] #tools .tool[data-t="refpts"].on,[data-theme=dark] .tool[data-t="refpts"].on{background:#0d9488;color:#fff;box-shadow:none}
 [data-theme=dark] #tools,[data-theme=dark] #v3rail{background:#1d1b19;border-right-color:#3a352f}
 [data-theme=dark] #tools .tool,[data-theme=dark] #v3rail .tool{color:var(--ink2)}
 [data-theme=dark] .rph{color:#8c7a5a;border-top-color:#3a352f}
@@ -6822,28 +6830,29 @@ function elevExportRender(){var c=document.createElement("canvas"),W=1920,H=1080
  c.toBlob(function(blob){cv=old.cv;g=old.g;CW=old.w;CH=old.h;V.s=old.s;V.ox=old.ox;V.oy=old.oy;DPR=window.devicePixelRatio||1;render();
   saveFile(fname("png").replace(/\.png$/,"_"+fi2.n+"_Elevation_Colour.png"),blob,"image/png");toast("PNG: colour "+fi2.n+" elevation")}, "image/png")}
 
-/* ===== Coordinate Picker: R1–R3 markers + compact m/cm overlay =====
+/* ===== Coordinate Picker: R1–R3 markers + compact teal Coordinates overlay =====
    Stored once per drawing on S.meta.rp (not per level, not an element).
-   Drawn on every plan; skipped on sheets / PDF / DXF / BOQ. Older files without meta.rp open as empty. */
-var RP_FT_M=0.3048, RP_TTL=4000, RP_PLACE={draw:1,col:1,meas:1,dim:1,beam:1,rail:1,grid:1,dline:1,sec:1,spot:1,bound:1,cwall:1,proom:1,furn:1,elec:1,open:1,text:1};
+   Drawn on every plan; skipped on sheets / PDF / DXF / BOQ. Older files without meta.rp open as empty.
+   Dashed guides exist only while the overlay is showing (UI._rpAt); never saved. */
+var RP_FT_M=0.3048, RP_TTL=4000, RP_TEAL="#0d9488", RP_TEAL_DK="#0f766e", RP_PLACE={draw:1,col:1,meas:1,dim:1,beam:1,rail:1,grid:1,dline:1,sec:1,spot:1,bound:1,cwall:1,proom:1,furn:1,elec:1,open:1,text:1};
 function rpFtToM(ft){return ft*RP_FT_M}
 function rpFmtDist(ft,unit){var m=rpFtToM(ft);return unit==="cm"?(m*100).toFixed(1)+" cm":m.toFixed(3)+" m"}
-function rpLine(i,ft,unit){return "R"+(i+1)+"  "+rpFmtDist(ft,unit)}
-function rpLabelLines(pt,refs,unit){if(!pt||!refs||!refs.length)return [];return refs.map(function(r,i){return rpLine(i,Math.hypot(pt.x-r.x,pt.y-r.y),unit||"m")})}
-function rpLabelText(pt,refs,unit){var L=rpLabelLines(pt,refs,unit);return L.length?["Coordinates"].concat(L).join("\n"):""}
-function rpLabelHTML(pt,refs,unit){var L=rpLabelLines(pt,refs,unit);if(!L.length)return "";return '<div class="rp-h">Coordinates</div>'+L.map(function(s){return '<div class="rp-r">'+s+"</div>"}).join("")}
+function rpLabelRows(pt,refs,unit){if(!pt||!refs||!refs.length)return [];return refs.map(function(r,i){return {k:"R"+(i+1),v:rpFmtDist(Math.hypot(pt.x-r.x,pt.y-r.y),unit||"m")}})}
+function rpLabelText(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);return L.length?["COORDINATES"].concat(L.map(function(r){return r.k+"  "+r.v})).join("\n"):""}
+function rpLabelHTML(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);if(!L.length)return "";return '<div class="rp-h">COORDINATES</div>'+L.map(function(r){return '<div class="rp-r"><span class="rp-dot"></span><span class="rp-k">'+r.k+'</span><span class="rp-v">'+r.v+"</span></div>"}).join("")}
+function rpGuides(at,refs){if(!at||!refs||!refs.length||!isFinite(+at.x)||!isFinite(+at.y))return [];return refs.map(function(r){return {x1:+at.x,y1:+at.y,x2:+r.x,y2:+r.y}})}
 function rpUnit(){if(UI&&(UI.refUnit==="cm"||UI.refUnit==="m"))return UI.refUnit;var u=(typeof LS!=="undefined")?LS.get("jksp_refunit","m"):"m";if(UI)UI.refUnit=u==="cm"?"cm":"m";return (UI&&UI.refUnit)||"m"}
 function rpSetUnit(u){u=u==="cm"?"cm":"m";if(UI)UI.refUnit=u;if(typeof LS!=="undefined")LS.set("jksp_refunit",u)}
 function rpSanitize(arr){if(!Array.isArray(arr))return [];var out=[];for(var i=0;i<arr.length&&out.length<3;i++){var p=arr[i];if(!p||!isFinite(+p.x)||!isFinite(+p.y))continue;out.push({x:+p.x,y:+p.y})}return out}
 function rpPts(){return (typeof S!=="undefined"&&S&&S.meta)?rpSanitize(S.meta.rp):[]}
 function rpStore(arr){if(typeof S==="undefined"||!S)return;S.meta=S.meta||{};var a=rpSanitize(arr);if(!a.length)delete S.meta.rp;else S.meta.rp=a}
 function rpReady(){return rpPts().length>=3}
-function rpHide(){var el=typeof $==="function"?$("refdist"):null;if(el)el.style.display="none";if(UI)UI._rpAt=null;if(rpShow._t){clearTimeout(rpShow._t);rpShow._t=0}}
+function rpHide(){var had=UI&&UI._rpAt;var el=typeof $==="function"?$("refdist"):null;if(el)el.style.display="none";if(UI)UI._rpAt=null;if(rpShow._t){clearTimeout(rpShow._t);rpShow._t=0}if(had&&typeof render==="function")render()}
 function rpShow(x,y){if(!rpReady()||typeof $!=="function")return;var el=$("refdist");if(!el||typeof w2s!=="function")return;
  var scr=w2s(x,y);el.innerHTML=rpLabelHTML({x:x,y:y},rpPts(),rpUnit());el.style.display="block";
  el.style.left=Math.max(8,Math.min((typeof CW==="number"?CW:innerWidth)-8,scr.x))+"px";
  el.style.top=Math.max(8,scr.y)+"px";
- UI._rpAt={x:x,y:y};clearTimeout(rpShow._t);rpShow._t=setTimeout(rpHide,RP_TTL)}
+ UI._rpAt={x:x,y:y};clearTimeout(rpShow._t);rpShow._t=setTimeout(rpHide,RP_TTL);if(typeof render==="function")render()}
 function rpOnWorld(x,y){if(!rpReady()||(UI&&(UI.clean||UI.elev))||x==null||y==null||!isFinite(x)||!isFinite(y))return;rpShow(x,y)}
 function rpPlaceRef(w){var p=typeof snapPick==="function"?snapPick(w):{x:w.x,y:w.y};var pts=rpPts().slice();
  if(pts.length>=3){toast("Coordinate Picker: R1–R3 already set · tap Clear to reset");if(typeof render==="function")render();return}
@@ -6851,11 +6860,19 @@ function rpPlaceRef(w){var p=typeof snapPick==="function"?snapPick(w):{x:w.x,y:w
  pts.push({x:p.x,y:p.y});rpStore(pts);var n=pts.length;
  toast("R"+n+" set"+(p.snap?" (snapped to "+p.snap+")":"")+(n<3?" · tap R"+(n+1):" · place a corner to see distances"));
  if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}}
+function rpRoundRect(x,y,w,h,r){if(g.roundRect){g.beginPath();g.roundRect(x,y,w,h,r);return}g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function rpDrawGuides(){var at=UI&&UI._rpAt,pts=rpPts();if(!at||!pts.length||!g||(UI&&(UI.clean||UI.elev)))return;
+ var a=w2s(at.x,at.y);g.save();g.strokeStyle=RP_TEAL;g.lineWidth=1.35;g.setLineDash([5.5,4]);g.globalAlpha=.92;
+ pts.forEach(function(p){var b=w2s(p.x,p.y);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke()});
+ g.setLineDash([]);g.globalAlpha=1;g.beginPath();g.arc(a.x,a.y,3.6,0,7);g.fillStyle="#fff";g.fill();g.strokeStyle=RP_TEAL;g.lineWidth=1.8;g.stroke();g.restore()}
 function rpDrawMarkers(){var pts=rpPts();if(!pts.length||!g||(UI&&(UI.clean||UI.elev)))return;g.save();g.textAlign="center";g.textBaseline="middle";
- pts.forEach(function(p,i){var q=w2s(p.x,p.y);g.beginPath();g.arc(q.x,q.y,8,0,7);g.fillStyle="#0f766e";g.fill();g.strokeStyle="#fff";g.lineWidth=2;g.stroke();
-  g.beginPath();g.moveTo(q.x-11,q.y);g.lineTo(q.x+11,q.y);g.moveTo(q.x,q.y-11);g.lineTo(q.x,q.y+11);g.strokeStyle="#0f766e";g.lineWidth=1.4;g.stroke();
-  var lab="R"+(i+1);g.font="bold 12px Roboto,Arial";g.lineWidth=3;g.strokeStyle="rgba(255,255,255,.92)";g.strokeText(lab,q.x+16,q.y-12);g.fillStyle="#0f766e";g.fillText(lab,q.x+16,q.y-12)});
+ pts.forEach(function(p,i){var q=w2s(p.x,p.y);
+  g.save();g.shadowColor="rgba(13,148,136,.55)";g.shadowBlur=12;g.beginPath();g.arc(q.x,q.y,5,0,7);g.fillStyle=RP_TEAL;g.fill();g.restore();
+  g.beginPath();g.arc(q.x,q.y,5,0,7);g.fillStyle=RP_TEAL;g.fill();g.strokeStyle="#fff";g.lineWidth=2;g.stroke();
+  var lab="R"+(i+1);g.font="bold 10px Roboto,Arial";var tw=g.measureText(lab).width,pad=5,th=14,tx=q.x+9,ty=q.y-16;
+  g.fillStyle=RP_TEAL;rpRoundRect(tx,ty-th/2,tw+pad*2,th,7);g.fill();g.fillStyle="#fff";g.fillText(lab,tx+pad+tw/2,ty+.2)});
  g.restore()}
+function rpPaintOverlay(){if(UI&&(UI.clean||UI.elev))return;rpDrawGuides();rpDrawMarkers()}
 function rpStatus(){var n=rpPts().length;return n>=3?"R1 R2 R3":n===2?"R1 R2 · tap R3":n===1?"R1 · tap R2":"Tap R1"}
 
 if(typeof ICO==="object")Object.assign(ICO,{refpts:'<circle cx="6" cy="18" r="2.4"/><circle cx="12" cy="6" r="2.4"/><circle cx="19" cy="14" r="2.4"/><path d="M6 18 12 6M12 6l7 8" stroke-dasharray="2 2"/>'});
@@ -6871,19 +6888,22 @@ if(typeof tapTool==="function"){var _rpTapTool=tapTool;tapTool=function(w){if(UI
 if(typeof tapDraw==="function"){var _rpTapDraw=tapDraw;tapDraw=function(w){_rpTapDraw.apply(this,arguments);var p=UI.chainFree||(UI.chain&&typeof pt==="function"&&pt(UI.chain));if(p)rpOnWorld(p.x,p.y)}}
 if(typeof commitStroke==="function"){var _rpCommitStroke=commitStroke;commitStroke=function(start,pv){_rpCommitStroke.apply(this,arguments);var last=pv&&pv.length?pv[pv.length-1].b:start;if(last)rpOnWorld(last.x,last.y)}}
 if(typeof commitLine==="function"){var _rpCommitLine=commitLine;commitLine=function(t,a,b){_rpCommitLine.apply(this,arguments);if(b)rpOnWorld(b.x,b.y)}}
-if(typeof paint==="function"){var _rpPaint=paint;paint=function(){_rpPaint.apply(this,arguments);try{if(!(UI&&(UI.clean||UI.elev)))rpDrawMarkers()}catch(e){}}}
+if(typeof paint==="function"){var _rpPaint=paint;paint=function(){_rpPaint.apply(this,arguments);try{rpPaintOverlay()}catch(e){}}}
 if(typeof onDown==="function"){var _rpOnDown=onDown;onDown=function(e){rpHide();return _rpOnDown.apply(this,arguments)}}
+if(typeof setTool==="function"){var _rpSetTool=setTool;setTool=function(t){if(UI&&t!==UI.tool)rpHide();return _rpSetTool.apply(this,arguments)}}
+if(typeof setClean==="function"){var _rpSetClean=setClean;setClean=function(on){if(on)rpHide();return _rpSetClean.apply(this,arguments)}}
 if(typeof updCtx==="function"){var _rpUpdCtx=updCtx;updCtx=function(){_rpUpdCtx.apply(this,arguments);var c=typeof $==="function"?$("ctx"):null;if(!c||(UI&&UI.clean))return;
+ if(UI.tool==="refpts"){var ctl=c.querySelector(".ctl");if(ctl)ctl.classList.add("rp-on")}
  if(UI.tool!=="refpts"&&!rpPts().length)return;
- var h=CDV+'<span class="cnt">'+rpStatus()+'</span>'+cbI("rpunit","","Unit "+(rpUnit()==="cm"?"cm":"m"),"metres (3 decimals) or centimetres (1 decimal)",true)+cbI("rpclear","x","Clear","Clear Coordinate Picker R1–R3",false,"warn");
+ var h=CDV+'<span class="cnt">'+rpStatus()+'</span>'+cbI("rpunit","","Unit "+(rpUnit()==="cm"?"cm":"m"),"metres (3 decimals) or centimetres (1 decimal)",true)+cbI("rpclear","x","Clear","Clear Coordinate Picker R1–R3",false);
  c.insertAdjacentHTML("beforeend",h);c.querySelectorAll("[data-c]").forEach(function(b){if(b.dataset.c==="rpunit"||b.dataset.c==="rpclear")b.onclick=function(){ctxAction(b.dataset.c)}})}}
 if(typeof ctxAction==="function"){var _rpCtxAction=ctxAction;ctxAction=function(k){if(k==="rpunit"){rpSetUnit(rpUnit()==="cm"?"m":"cm");if(UI._rpAt)rpShow(UI._rpAt.x,UI._rpAt.y);updCtx();toast("Coordinate Picker distances in "+(rpUnit()==="cm"?"cm (1 decimal)":"m (3 decimals)"));return}
  if(k==="rpclear"){if(typeof snapshot==="function")snapshot();rpStore([]);rpHide();if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}toast("Coordinate Picker cleared");return}
  return _rpCtxAction.apply(this,arguments)}}
 if(typeof newDrawing==="function"){var _rpNew=newDrawing;newDrawing=function(){rpHide();return _rpNew.apply(this,arguments)}}
 
-if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,ftToM:rpFtToM,show:rpShow,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit}}
-if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelLines:rpLabelLines,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,RP_FT_M:RP_FT_M};
+if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,rows:rpLabelRows,guides:rpGuides,ftToM:rpFtToM,show:rpShow,hide:rpHide,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit}}
+if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL};
 
 /* ================= JK Sketch Plan Web - IFC / DXF import (parsers -> neutral model in feet) =================
    Model: {src, units, levels:[{name,elev,h,walls:[{a:{x,y},b:{x,y},th,h,name}],ops:[{x,y,w,h,sill,type,dk,name,host}]}], skipped:{reason:count}, notes:[]}
