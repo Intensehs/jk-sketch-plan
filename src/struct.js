@@ -53,7 +53,7 @@ function snapPick(w,opt){opt=opt||{};var R=snapR()*1.3,best=null,bd=R;
  if(best)return best;
  if(opt.face&&S.meta.dbl){var bf=null,bfd=R*0.8;S.segs.forEach(function(s){var a=pt(s.a),b=pt(s.b),L=segLen(s);if(L<1e-6)return;var n={x:-(b.y-a.y)/L,y:(b.x-a.x)/L},t=wallT(s)/2;[1,-1].forEach(function(sg){var A={x:a.x+n.x*t*sg,y:a.y+n.y*t*sg},B={x:b.x+n.x*t*sg,y:b.y+n.y*t*sg},q=projSeg(w.x,w.y,A,B);if(q.d<bfd&&q.t>-0.05&&q.t<1.05){bfd=q.d;var al=Math.abs(n.x)>0.99?{x:q.x,y:gsnap(q.y)}:Math.abs(n.y)>0.99?{x:gsnap(q.x),y:q.y}:{x:q.x,y:q.y};bf={x:al.x,y:al.y,snap:"face"}}})});if(bf)return bf}
  var sg=findSeg(w.x,w.y,R);if(sg&&opt.onWall)return {x:sg.x,y:sg.y,snap:"seg"};
- var st=opt.fine?0.25:0.5;return {x:Math.round(w.x/st)*st,y:Math.round(w.y/st)*st}}
+ return {x:gsnap(w.x),y:gsnap(w.y)}}
 /* ---------- columns ---------- */
 function colPoly(c){var a=(c.rot||0)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a),hw=c.w/24,hd=c.d/24;return [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(function(p){return {x:c.x+p[0]*cs-p[1]*sn,y:c.y+p[0]*sn+p[1]*cs}})}
 /* Stage: Structure - columns continue up: ghost projection on floors above (v2.1.5) */

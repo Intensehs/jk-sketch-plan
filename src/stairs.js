@@ -83,7 +83,7 @@ var _stDsel=drawSelCanvas;drawSelCanvas=function(){var r=_stDsel.apply(this,argu
  var tx=stLabelText(G2),lx=(a.x+b.x)/2+Math.sin(ang)*off,ly=(a.y+b.y)/2-Math.cos(ang)*off,cvE=$("cv");g.font="600 12px Inter,Roboto,Arial,sans-serif";var lw=g.measureText(tx).width+14,cw=cvE?cvE.clientWidth:9999,chh=cvE?cvE.clientHeight:9999;lx=clamp(lx,lw/2+6,Math.max(lw/2+6,cw-lw/2-6));ly=clamp(ly,16,Math.max(16,chh-16));var hb=tdLabel(lx,ly,tx,true);hb.stair=st;UI.tdHits=UI.tdHits||[];UI.tdHits.push(hb);return r};
 /* ---------- draw a stair by dragging its centre line (walk line) ---------- */
 function stSnapPath(raw){var P=rdp(raw,Math.max(0.5,10/V.s));if(P.length<2)return [];var out=[{x:gsnap(P[0].x),y:gsnap(P[0].y)}],step=UI.ortho===0?0:(UI.ortho===45?45:90);
- for(var i=1;i<P.length;i++){var o=out[out.length-1],dx=P[i].x-o.x,dy=P[i].y-o.y,L=Math.hypot(dx,dy);if(L<0.75)continue;var an=Math.atan2(dy,dx);if(step){var s=step*Math.PI/180;an=Math.round(an/s)*s}L=Math.max(0.5,Math.round(L*2)/2);
+ for(var i=1;i<P.length;i++){var o=out[out.length-1],dx=P[i].x-o.x,dy=P[i].y-o.y,L=Math.hypot(dx,dy);if(L<0.75)continue;var an=Math.atan2(dy,dx);if(step){var s=step*Math.PI/180;an=Math.round(an/s)*s}L=Math.max(0.5,gsnap(L));
   out.push({x:Math.round((o.x+Math.cos(an)*L)*1200)/1200,y:Math.round((o.y+Math.sin(an)*L)*1200)/1200})}return stClean(out)}
 function stNew(pts,extra){var st=Object.assign({id:nid(),pts:pts,w:UI.stW||ST_DEF.w,td:ST_DEF.td,rmax:ST_DEF.rmax,land:UI.stLand!==false},extra||{});return st}
 var _stDn=toolDown;toolDown=function(w,G){if(UI.tool==="stair"&&!UI.pick){G.kind="stairdraw";G.path=[w];return true}return _stDn(w,G)};

@@ -53,7 +53,7 @@ var _dscM=drawStructCanvas;drawStructCanvas=function(){_dscM.apply(this,argument
 
 function mepHitPt(arr,w){var R=Math.max(0.8,12/V.s),best=null;(arr||[]).forEach(function(e){var d=Math.hypot(e.x-w.x,e.y-w.y);if(d<R){R=d;best=e}});return best}
 function mepHitLn(arr,w){var R=snapR()*1.1,best=null;(arr||[]).forEach(function(m){var d=d2seg(w,m.a,m.b);if(d<R){R=d;best=m}});return best}
-function mepPlace(arrKey,t,w){snapshot();var e={id:nid(),x:Math.round(w.x*4)/4,y:Math.round(w.y*4)/4,t:t};lvArr(arrKey).push(e);UI.mepSel=e.id;changed();return e}
+function mepPlace(arrKey,t,w){snapshot();var e={id:nid(),x:gsnap(w.x),y:gsnap(w.y),t:t};lvArr(arrKey).push(e);UI.mepSel=e.id;changed();return e}
 
 var _ttM=toolTap;toolTap=function(w){var t=UI.tool;
  if(t==="acunit"){var h=mepHitPt(S.mech,w);if(h){UI.mepSel=h.id;mepPtPopup("mech",h,MLT,mlName);return true}var e=mepPlace("mech",UI.mlT||"ac_in",w);toast(mlName(e.t)+" placed");return true}
@@ -67,7 +67,7 @@ var _tdM=toolDown;toolDown=function(w,G){var t=UI.tool;
  if(t==="acunit"){var h=mepHitPt(S.mech,w);if(h){G.kind="dragmep";G.arr="mech";G.eid=h.id;G.snap=false;return true}}
  if(t==="plumb"){var h2=mepHitPt(S.plumb,w);if(h2){G.kind="dragmep";G.arr="plumb";G.eid=h2.id;G.snap=false;return true}}
  return _tdM.apply(this,arguments)};
-var _tmM=toolMove;toolMove=function(w,G,p){if(G.kind==="dragmep"){if(G.moved){if(!G.snap){snapshot();G.snap=true}var e=(S[G.arr]||[]).find(function(x){return x.id===G.eid});if(e){e.x=Math.round(w.x*4)/4;e.y=Math.round(w.y*4)/4;SHEET=null;render()}}return true}return _tmM.apply(this,arguments)};
+var _tmM=toolMove;toolMove=function(w,G,p){if(G.kind==="dragmep"){if(G.moved){if(!G.snap){snapshot();G.snap=true}var e=(S[G.arr]||[]).find(function(x){return x.id===G.eid});if(e){e.x=gsnap(w.x);e.y=gsnap(w.y);SHEET=null;render()}}return true}return _tmM.apply(this,arguments)};
 var _tuM=toolUp;toolUp=function(G,w){if(G.kind==="dragmep"){if(G.snap)changed();else{var e=(S[G.arr]||[]).find(function(x){return x.id===G.eid});if(e){UI.mepSel=e.id;if(G.arr==="mech")mepPtPopup("mech",e,MLT,mlName);else mepPtPopup("plumb",e,PLT,plName)}}return true}return _tuM.apply(this,arguments)};
 
 var _clM=commitLine;commitLine=function(t,a,b){if(t==="ewire"||t==="duct"||t==="pline"){var L=Math.hypot(b.x-a.x,b.y-a.y);if(L<0.3){toast("Too short");return}snapshot();

@@ -37,6 +37,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff;font-family:Robot
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
 #hud{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:#e8590c;color:#fff;font-weight:700;font-size:26px;padding:4px 16px;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,.25);pointer-events:none;display:none;white-space:nowrap}
 #dimtip{position:absolute;pointer-events:none;display:none;background:#e8590c;color:#fff;font-weight:700;font-size:18px;padding:5px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.28);white-space:nowrap;z-index:6;transform:translate(-50%,-130%);letter-spacing:.2px}
+#refdist{position:absolute;pointer-events:none;display:none;background:#fff;color:#172b45;font-weight:600;font-size:12px;line-height:1.25;padding:5px 8px 6px;border-radius:6px;border:1px solid #d5deea;box-shadow:0 2px 8px rgba(0,0,0,.18);white-space:nowrap;z-index:7;transform:translate(-50%,-140%);letter-spacing:0;min-width:0}
+#refdist .rp-h{font-size:10px;font-weight:600;color:#64748b;margin:0 0 3px;line-height:1.1}
+#refdist .rp-r{font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.02px;line-height:1.28}
 #info{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.92);border:1px solid #d5deea;border-radius:10px;padding:4px 10px;font-size:13px;pointer-events:none;max-width:70%}
 #hint{position:absolute;left:8px;bottom:42px;text-align:left;background:rgba(22,54,92,.88);color:#fff;border-radius:10px;padding:4px 10px;font-size:12px;pointer-events:none;max-width:80%}
 #tools{grid-area:tools;min-width:0;display:flex;justify-content:space-around;gap:2px;padding:4px 2px calc(4px + env(safe-area-inset-bottom));background:#16365c}
@@ -386,7 +389,7 @@ html[data-theme=dark],[data-theme=dark] body{background:#121212;color:var(--ink)
   </div>
  </div>
  <div id="ctx"></div>
- <div id="stage"><canvas id="cv"></canvas><div id="hud"></div><div id="dimtip"></div><div id="info"></div><div id="hint"></div><div id="fxBar"><button class="tb" id="fxUndo" title="Undo">__undo__<span>Undo</span></button><button class="tb" id="fxRedo" title="Redo">__redo__<span>Redo</span></button><button class="tb" id="fxFit" title="Fit">__fit__<span>Fit</span></button><button class="tb" id="fxExit" title="Exit focus mode">__unfocus__<span>Exit</span></button></div></div>
+ <div id="stage"><canvas id="cv"></canvas><div id="hud"></div><div id="dimtip"></div><div id="refdist"></div><div id="info"></div><div id="hint"></div><div id="fxBar"><button class="tb" id="fxUndo" title="Undo">__undo__<span>Undo</span></button><button class="tb" id="fxRedo" title="Redo">__redo__<span>Redo</span></button><button class="tb" id="fxFit" title="Fit">__fit__<span>Fit</span></button><button class="tb" id="fxExit" title="Exit focus mode">__unfocus__<span>Exit</span></button></div></div>
  <div id="tools"></div>
  <div id="props"></div>
 </div>

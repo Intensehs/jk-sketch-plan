@@ -63,10 +63,10 @@ function snapCornerMove(P,w){var cand={x:gsnap(w.x),y:gsnap(w.y)},q=findPoint(w.
  return cand}
 
 function nudgeVsel(k){var P=pt(UI.vsel);if(!P){if(UI.vsel&&String(UI.vsel).charAt(0)==="b"){nudgeBound(k);return}toast("Tap a corner first");return}
- var inch=/6$/.test(k)?0.5:1/12,map={nL:[-inch,0],nR:[inch,0],nU:[0,-inch],nD:[0,inch],nL6:[-inch,0],nR6:[inch,0],nU6:[0,-inch],nD6:[0,inch]},d=map[k];if(!d)return;
- snapshot();P.x+=d[0];P.y+=d[1];planarize();changed();updCtx();toast("Moved "+thTxt(Math.abs(d[0]||d[1])*12).replace(/"$/,"")+(d[0]?" horizontally":" vertically"))}
+ var inch=/6$/.test(k)?0.5:(typeof SNAP_GRID==="number"?SNAP_GRID:1/96),map={nL:[-inch,0],nR:[inch,0],nU:[0,-inch],nD:[0,inch],nL6:[-inch,0],nR6:[inch,0],nU6:[0,-inch],nD6:[0,inch]},d=map[k];if(!d)return;
+ snapshot();P.x+=d[0];P.y+=d[1];planarize();changed();updCtx();toast("Moved "+(/6$/.test(k)?"6":"⅛")+"\""+(d[0]?" horizontally":" vertically"))}
 function nudgeBound(k){var i=+String(UI.vsel).slice(1),P=(boundCfg().pts||[])[i];if(!P){toast("Tap a corner first");return}
- var inch=/6$/.test(k)?0.5:1/12,map={nL:[-inch,0],nR:[inch,0],nU:[0,-inch],nD:[0,inch],nL6:[-inch,0],nR6:[inch,0],nU6:[0,-inch],nD6:[0,inch]},d=map[k];if(!d)return;
+ var inch=/6$/.test(k)?0.5:(typeof SNAP_GRID==="number"?SNAP_GRID:1/96),map={nL:[-inch,0],nR:[inch,0],nU:[0,-inch],nD:[0,inch],nL6:[-inch,0],nR6:[inch,0],nU6:[0,-inch],nD6:[0,inch]},d=map[k];if(!d)return;
  snapshot();P.x+=d[0];P.y+=d[1];if(typeof clipAllFtgs==="function")clipAllFtgs();changed();updCtx()}
 function nudgeVselPopup(){var P=pt(UI.vsel);if(!P){toast("Tap a corner first");return}
  modal('<div class="mt">Nudge corner</div><div class="ms">Type how far to move this corner (inches). Undo brings it back.</div>'+

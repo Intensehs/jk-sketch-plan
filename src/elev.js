@@ -94,7 +94,7 @@ function elevSnap(w,from){var p={x:w.x,y:w.y},R=snapR(),best=null,bd=R;
   var pr=projSeg(w.x,w.y,e.a,e.b);if(pr.tc>0.02&&pr.tc<0.98&&pr.d<bd){bd=pr.d;best={x:pr.x,y:pr.y}}});
  elevLevelList().forEach(function(L){if(Math.abs(L.z-w.y)*V.s<12){p.y=L.z;p.lv=1}});
  if(best){p.x=best.x;p.y=best.y;p.snap="edge"}
- if(!from||UI.ortho===0){if(!p.snap){p.x=Math.round(p.x*4)/4;p.y=Math.round(p.y*4)/4}return p}
+ if(!from||UI.ortho===0){if(!p.snap){p.x=gsnap(p.x);p.y=gsnap(p.y)}return p}
  var dx=p.x-from.x,dy=p.y-from.y,L=Math.hypot(dx,dy);if(L<1e-6)return p;
  var st=UI.ortho===45?Math.PI/4:Math.PI/2,an=Math.round(Math.atan2(dy,dx)/st)*st,ux=Math.cos(an),uy=Math.sin(an),pr=dx*ux+dy*uy;
  if(Math.abs(dx*uy-dy*ux)>L*0.2)return p;p.x=from.x+ux*pr;p.y=from.y+uy*pr;p.ortho=1;return p}
@@ -217,7 +217,7 @@ var _stE=setTool;setTool=function(t){_stE(t);if(UI.tab==="elev")elevEnter();else
 var _clE=commitLine;commitLine=function(t,a,b){if(UI.elev&&(t==="eline"||t==="edim")){elevCommitLine(t,a,b);return}_clE(t,a,b)};
 var _ttE=toolTap;toolTap=function(w){
  if(UI.elev){var t=UI.tool;
-  if(UI.dimPend&&UI.dimPend._elev&&t==="edim"){var D=UI.dimPend,G=dimGeom({a:D.a,b:D.b,off:0}),off=(w.x-D.a.x)*G.n.x+(w.y-D.a.y)*G.n.y;UI.dimPend=null;snapshot();elevEnsure().dims.push({id:nid(),a:D.a,b:D.b,off:Math.round(off*4)/4});changed();toast("Dimension "+fi(G.L));return true}
+  if(UI.dimPend&&UI.dimPend._elev&&t==="edim"){var D=UI.dimPend,G=dimGeom({a:D.a,b:D.b,off:0}),off=(w.x-D.a.x)*G.n.x+(w.y-D.a.y)*G.n.y;UI.dimPend=null;snapshot();elevEnsure().dims.push({id:nid(),a:D.a,b:D.b,off:gsnap(off)});changed();toast("Dimension "+fi(G.L));return true}
   if(t==="eoff"){elevOffsetTap(w);return true}
   if(t==="edel"){elevDelete(elevHit(w));return true}
   if(t==="etext"){var n=null;elevDoc().notes.forEach(function(q){var b=noteBox(q);if(w.x>=b[0]-0.3&&w.x<=b[2]+0.3&&w.y>=b[1]-0.3&&w.y<=b[3]+0.3)n=q});elevNotePopup(n,w);return true}

@@ -1,0 +1,44 @@
+/* Node tests: Coordinate Picker formatting + drawing-scoped (not per-level) storage. */
+var rp=require("../src/refpts.js");
+var fails=0;
+function eq(name,got,want){if(got!==want){fails++;console.error("FAIL "+name+": got "+JSON.stringify(got)+" want "+JSON.stringify(want))}else console.log("ok  "+name)}
+function near(name,got,want,eps){if(Math.abs(got-want)>(eps||1e-9)){fails++;console.error("FAIL "+name+": got "+got+" want "+want)}else console.log("ok  "+name)}
+function deep(name,got,want){var a=JSON.stringify(got),b=JSON.stringify(want);if(a!==b){fails++;console.error("FAIL "+name+": got "+a+" want "+b)}else console.log("ok  "+name)}
+
+near("10 ft in metres",rp.rpFtToM(10),3.048);
+eq("m 3 decimals",rp.rpFmtDist(10,"m"),"3.048 m");
+eq("cm 1 decimal",rp.rpFmtDist(10,"cm"),"304.8 cm");
+eq("zero",rp.rpFmtDist(0,"m"),"0.000 m");
+eq("example 2.345 m",rp.rpFmtDist(2.345/0.3048,"m"),"2.345 m");
+eq("example 1.200 m",rp.rpFmtDist(1.2/0.3048,"m"),"1.200 m");
+eq("example 3.010 m as cm",rp.rpFmtDist(3.010/0.3048,"cm"),"301.0 cm");
+
+var refs=[{x:0,y:0},{x:10,y:0},{x:0,y:10}];
+eq("label at origin m",rp.rpLabelText({x:0,y:0},refs,"m"),"Coordinates\nR1  0.000 m\nR2  3.048 m\nR3  3.048 m");
+eq("label at origin cm",rp.rpLabelText({x:0,y:0},refs,"cm"),"Coordinates\nR1  0.0 cm\nR2  304.8 cm\nR3  304.8 cm");
+eq("3-4-5 triangle m",rp.rpLabelText({x:3,y:4},[{x:0,y:0}],"m"),"Coordinates\nR1  1.524 m");
+eq("empty refs",rp.rpLabelText({x:1,y:1},[],"m"),"");
+eq("header only Coordinates",rp.rpLabelText({x:0,y:0},refs,"m").split("\n")[0],"Coordinates");
+eq("no element name in overlay",/footing|corner|column|wall/i.test(rp.rpLabelText({x:0,y:0},refs,"m")),false);
+eq("html has Coordinates header",rp.rpLabelHTML({x:0,y:0},refs,"m").indexOf('class="rp-h">Coordinates')>=0,true);
+eq("html three rows",rp.rpLabelHTML({x:0,y:0},refs,"m").split("rp-r").length-1,3);
+
+deep("sanitize keeps x,y only",rp.rpSanitize([{x:1,y:2,z:9,id:4},{x:"3",y:"4"}]),[{x:1,y:2},{x:3,y:4}]);
+deep("sanitize drops junk and caps at 3",rp.rpSanitize([{x:1,y:1},{x:NaN,y:2},null,{x:2,y:2},{x:3,y:3},{x:4,y:4}]),[{x:1,y:1},{x:2,y:2},{x:3,y:3}]);
+deep("sanitize missing field is empty",rp.rpSanitize(undefined),[]);
+
+global.S={L:[{name:"Ground Floor",pts:[],segs:[]},{name:"First Floor",pts:[],segs:[]}],cur:0,meta:{name:"old"}};
+deep("old drawing without meta.rp",rp.rpPts(),[]);
+rp.rpStore([{x:10,y:20},{x:30,y:40},{x:0,y:5}]);
+deep("stored once on S.meta.rp",S.meta.rp,[{x:10,y:20},{x:30,y:40},{x:0,y:5}]);
+global.S.cur=1;
+deep("same points after switching level",rp.rpPts(),[{x:10,y:20},{x:30,y:40},{x:0,y:5}]);
+global.S.L.push({name:"Second Floor",pts:[],segs:[]});
+deep("same points after adding a later level",rp.rpPts(),[{x:10,y:20},{x:30,y:40},{x:0,y:5}]);
+eq("not copied onto a level array",S.L[0].rp==null&&S.L[1].rp==null,true);
+rp.rpStore([]);
+eq("clear deletes meta.rp so old-style files stay clean",S.meta.rp==null,true);
+eq("name/other meta untouched",S.meta.name,"old");
+
+if(fails){console.error(fails+" failed");process.exit(1)}
+console.log("all passed");

@@ -69,7 +69,9 @@ function pvInner(pv,i){var t=wallT({k:UI.kind,th:UI.wth}),ex=[];pv.forEach(funct
 function innerSelSeg(){if(UI.tool!=="sel"||UI.box||UI.clean)return null;var L=typeof selEls==="function"?selEls():[];return L.length===1&&L[0].k==="seg"?L[0].id:null}
 function fi(L){var t=Math.round(Math.abs(L)*12),f=Math.floor(t/12),i=t%12;return f+"'-"+i+'"'}
 function sq(n){return (Math.round(n*10)/10).toFixed(1)}
-function gsnap(v){return Math.round(v*2)/2}
+/* Free-grid snap: 1/8 inch = 1/96 ft (~3.2 mm). Object snaps (points / faces / intersections) are separate. */
+var SNAP_GRID=1/96;
+function gsnap(v){return Math.round(v*96)/96}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function snapR(){return 22/V.s}
 /* wall thickness (inches): own value s.th, else the drawing default for outer / inner walls */
@@ -449,7 +451,7 @@ function onMove(e){if(!PT[e.pointerId])return;e.preventDefault();var p=lp(e);PT[
  if(GS.kind==="stroke"){var last=GS.path[GS.path.length-1];if(Math.hypot(w.x-last.x,w.y-last.y)*V.s>2)GS.path.push(w);
   if(GS.moved){UI.rawPath=GS.path;UI.preview=buildPreview(GS.start,GS.path);var pv=UI.preview;showHud(pv.length?fi(pvInner(pv,pv.length-1).L):"0'-0\"");render()}return}
  if(GS.kind==="dragpt"&&GS.moved){if(!GS.snap){snapshot();GS.snap=true}var P=pt(GS.pid);if(P){var c=typeof snapCornerMove==="function"?snapCornerMove(P,w):null,q=findPoint(w.x,w.y,snapR(),GS.pid);if(c){P.x=c.x;P.y=c.y}else{P.x=q?q.x:gsnap(w.x);P.y=q?q.y:gsnap(w.y)}UI.vsel=P.id}SHEET=null;if(typeof dhLiveFromPt==="function")dhLiveFromPt(P||pt(GS.pid),w);render();return}
- if(GS.kind==="dragfurn"&&GS.moved){if(!GS.snap){snapshot();GS.snap=true}var F2=furnSel();if(F2){F2.x=Math.round((w.x+GS.dx)*4)/4;F2.y=Math.round((w.y+GS.dy)*4)/4;snapFurn(F2,false);SHEET=null;render()}return}
+ if(GS.kind==="dragfurn"&&GS.moved){if(!GS.snap){snapshot();GS.snap=true}var F2=furnSel();if(F2){F2.x=gsnap(w.x+GS.dx);F2.y=gsnap(w.y+GS.dy);snapFurn(F2,false);SHEET=null;render()}return}
  if(GS.kind==="draglab"&&GS.moved){if(!GS.snap){snapshot();GS.snap=true}var L=S.labels.find(function(l){return l.id===GS.lab});L.x=w.x;L.y=w.y;render();return}
  if(GS.kind==="press"&&GS.moved){GS.kind="pan";GS.lx=p.x;GS.ly=p.y}}
 function onUp(e){UI.lastUp=Date.now();var rec=PT[e.pointerId];delete PT[e.pointerId];if(!GS||!rec)return;
