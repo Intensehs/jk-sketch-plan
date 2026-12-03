@@ -54,7 +54,7 @@ function drawSecC(m){var G=secGeom(m);cline(m.a,m.b,"#7c2d12",2,[18,5,4,5]);[m.a
 var LINE2={beam:1,rail:1,grid:1,dline:1,sec:1,dim:1};
 function snapLine(w,a){var p=snapPick(w,{face:UI.tool==="dim",fine:UI.tool==="dim"||UI.tool==="dline",noCol:UI.tool==="grid"});if(!a||p.snap==="pt"||p.snap==="grid"||p.snap==="col"||UI.ortho===0)return p;
  var dx=p.x-a.x,dy=p.y-a.y,L=Math.hypot(dx,dy);if(L<1e-6)return p;var st=UI.ortho===45?Math.PI/4:Math.PI/2,an=Math.round(Math.atan2(dy,dx)/st)*st,ux=Math.cos(an),uy=Math.sin(an),pr=dx*ux+dy*uy;
- if(Math.abs(dx*uy-dy*ux)>L*0.18)return p;pr=UI.tool==="dim"?pr:Math.round(pr*4)/4;return {x:a.x+ux*pr,y:a.y+uy*pr}}
+ if(Math.abs(dx*uy-dy*ux)>L*0.18)return p;pr=UI.tool==="dim"?pr:gsnap(pr);return {x:a.x+ux*pr,y:a.y+uy*pr}}
 function commitLine(t,a,b){var L=Math.hypot(b.x-a.x,b.y-a.y);if(L<0.3){toast("Too short");return}
  if(t==="dim"){UI.dimPend={a:{x:a.x,y:a.y},b:{x:b.x,y:b.y},off:2};toast("Now tap where the dimension line should sit");render();return}
  snapshot();var A={x:a.x,y:a.y},B={x:b.x,y:b.y};
@@ -71,7 +71,7 @@ function toolDown(w,G){var t=UI.tool;
  return false}
 function toolMove(w,G,p){if(G.kind==="boxsel"){if(G.moved){UI.box={a:G.w0,b:w};render()}return true}
  if(G.kind==="dragsel"){if(!G.moved)return true;var L=movable();if(!L.length)return true;if(!G.snap){snapshot();G.snap=true}
-  var dx=w.x-G.w0.x,dy=w.y-G.w0.y;if(UI.ortho!==0){if(Math.abs(dx)>Math.abs(dy)*2.5)dy=0;else if(Math.abs(dy)>Math.abs(dx)*2.5)dx=0}dx=Math.round(dx*4)/4;dy=Math.round(dy*4)/4;
+  var dx=w.x-G.w0.x,dy=w.y-G.w0.y;if(UI.ortho!==0){if(Math.abs(dx)>Math.abs(dy)*2.5)dy=0;else if(Math.abs(dy)>Math.abs(dx)*2.5)dx=0}dx=gsnap(dx);dy=gsnap(dy);
   var ddx=dx-G.dx,ddy=dy-G.dy;if(ddx||ddy){xfNoPlan(L,ddx,ddy);G.dx=dx;G.dy=dy;SHEET=null;showHud("Move "+fi(Math.hypot(dx,dy)));render()}return true}
  if(G.kind==="line2"){if(G.moved){UI.lp={a:G.a,b:snapLine(w,G.a)};showHud(fi(Math.hypot(UI.lp.b.x-G.a.x,UI.lp.b.y-G.a.y)));render()}return true}
  return false}
@@ -83,7 +83,7 @@ function toolUp(G,w){if(G.kind==="boxsel"){var b=UI.box;UI.box=null;if(G.moved&&
  return false}
 function toolTap(w){var t=UI.tool;
  if(UI.pick&&UI.pick.k==="mirror"){var p=snapPick(w);UI.pick.pts.push(p);if(UI.pick.pts.length<2){render();toast("Tap second point of the axis");return true}var A=UI.pick.pts[0],B=UI.pick.pts[1],cp=UI.pick.copy;UI.pick=null;updCtx();doMirror(A,Math.atan2(B.y-A.y,B.x-A.x)*180/Math.PI,cp);return true}
- if(UI.dimPend&&t==="dim"){var D=UI.dimPend,G=dimGeom({a:D.a,b:D.b,off:0});var off=(w.x-D.a.x)*G.n.x+(w.y-D.a.y)*G.n.y;UI.dimPend=null;snapshot();S.dims.push({id:nid(),a:D.a,b:D.b,off:Math.round(off*4)/4});changed();toast("Dimension "+fi(G.L));return true}
+ if(UI.dimPend&&t==="dim"){var D=UI.dimPend,G=dimGeom({a:D.a,b:D.b,off:0});var off=(w.x-D.a.x)*G.n.x+(w.y-D.a.y)*G.n.y;UI.dimPend=null;snapshot();S.dims.push({id:nid(),a:D.a,b:D.b,off:gsnap(off)});changed();toast("Dimension "+fi(G.L));return true}
  if(t==="del"){var h=hitOne(w);if(!h){toast("Tap an item to delete");return true}if(isPinned(h)){toast("Pinned - unpin first (Modify → Pin)");return true}UI.sel=[h];doDelete();return true}
  if(t==="col"){var p2=snapPick(w);snapshot();var c=addCol(p2.x,p2.y);if(c){changed();toast("Column "+c.w+"\" x "+c.d+"\""+(p2.snap?" (snapped to "+p2.snap+")":"")+(S.cur<S.L.length-1?" · continues up":""))}else{UNDO.pop();toast("Column already here")}return true}
  if(t==="stair"){stairPopup(w.x,w.y);return true}

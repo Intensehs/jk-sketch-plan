@@ -53,7 +53,7 @@ function snapPick(w,opt){opt=opt||{};var R=snapR()*1.3,best=null,bd=R;
  if(best)return best;
  if(opt.face&&S.meta.dbl){var bf=null,bfd=R*0.8;S.segs.forEach(function(s){var a=pt(s.a),b=pt(s.b),L=segLen(s);if(L<1e-6)return;var n={x:-(b.y-a.y)/L,y:(b.x-a.x)/L},t=wallT(s)/2;[1,-1].forEach(function(sg){var A={x:a.x+n.x*t*sg,y:a.y+n.y*t*sg},B={x:b.x+n.x*t*sg,y:b.y+n.y*t*sg},q=projSeg(w.x,w.y,A,B);if(q.d<bfd&&q.t>-0.05&&q.t<1.05){bfd=q.d;var al=Math.abs(n.x)>0.99?{x:q.x,y:gsnap(q.y)}:Math.abs(n.y)>0.99?{x:gsnap(q.x),y:q.y}:{x:q.x,y:q.y};bf={x:al.x,y:al.y,snap:"face"}}})});if(bf)return bf}
  var sg=findSeg(w.x,w.y,R);if(sg&&opt.onWall)return {x:sg.x,y:sg.y,snap:"seg"};
- var st=opt.fine?0.25:0.5;return {x:Math.round(w.x/st)*st,y:Math.round(w.y/st)*st}}
+ return {x:gsnap(w.x),y:gsnap(w.y)}}
 /* ---------- columns ---------- */
 function colPoly(c){var a=(c.rot||0)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a),hw=c.w/24,hd=c.d/24;return [[-hw,-hd],[hw,-hd],[hw,hd],[-hw,hd]].map(function(p){return {x:c.x+p[0]*cs-p[1]*sn,y:c.y+p[0]*sn+p[1]*cs}})}
 /* Stage: Structure - columns continue up: ghost projection on floors above (v2.1.5) */
@@ -143,6 +143,6 @@ function roofPopup(){var rc=JSON.parse(JSON.stringify(roofCfg())),o0=roofOvs();
  function re(){$("mbox").innerHTML=body();bind($("mbox"))}modal(body(),bind)}
 /* Stage: Build - Floor / Ceiling tool */
 function floorPopup(){var L=curLv();modal('<div class="mt">Floor / slab - '+esc(L.name)+'</div><div class="ms">Floor slab is made from the closed rooms automatically (like Revit "Floor by walls").</div>'+
- '<div class="row"><label class="fld">Floor to floor height<input id="flH" value="'+fi(L.h)+'"></label><label class="fld">Slab thickness (inch)<input id="flT" type="number" value="'+L.slab+'"></label><label class="fld">Ceiling height<input id="flC" value="'+fi(L.ceil)+'"></label></div>'+
+ '<div class="row"><label class="fld">Floor to floor height<input id="flH" value="'+fi(L.h)+'"></label><label class="fld">Slab thickness (inch)<input id="flT" inputmode="decimal" value="'+L.slab+'"></label><label class="fld">Ceiling height<input id="flC" value="'+fi(L.ceil)+'"></label></div>'+
  '<div class="row"><button class="bb" id="flX">Cancel</button><button class="bb ok" id="flOk">Save</button></div>',function(){$("flX").onclick=closeModal;
- $("flOk").onclick=function(){var h=parseFI($("flH").value),t=+$("flT").value,c=parseFI($("flC").value);snapshot();if(h>=7&&h<=30)L.h=h;if(t>=3&&t<=12)L.slab=t;if(c>=6&&c<=L.h)L.ceil=c;closeModal();changed();updLevelBadge()}})}
+ $("flOk").onclick=function(){var h=parseFI($("flH").value),t=parseInch($("flT").value),c=parseFI($("flC").value);snapshot();if(h>=7&&h<=30)L.h=h;if(t>=3&&t<=12)L.slab=t;if(c>=6&&c<=L.h)L.ceil=c;closeModal();changed();updLevelBadge()}})}

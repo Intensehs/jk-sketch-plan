@@ -61,8 +61,8 @@ function editTypePopup(cat,t,done,isNew){var st=JSON.parse(JSON.stringify(t)),n=
   $("etX").onclick=closeModal;if($("etDup"))$("etDup").onclick=function(){closeModal();setTimeout(function(){newTypePopup(cat,t,cat,done)},30)};
   if($("etDel"))$("etDel").onclick=function(){snapshot();var L=TY(cat),i=L.indexOf(t);if(i>=0)L.splice(i,1);closeModal();changed();updCtx();updProps();toast("Type deleted")};
   $("etOk").onclick=function(){var nm=$("etN").value.trim(),v={};
-   if(cat==="wall"){v.th=parseFloat($("etT").value);if(!(v.th>=2&&v.th<=36)){toast("Thickness 2 - 36 inch");return}}
-   else if(cat==="col"){v.w=parseFloat($("etW").value);v.d=parseFloat($("etD").value);if(!(v.w>=6&&v.w<=48&&v.d>=6&&v.d<=48)){toast("Column 6 - 48 inch");return}}
+   if(cat==="wall"){v.th=parseInch($("etT").value);if(!(v.th>=2&&v.th<=36)){toast("Thickness 2 - 36 inch");return}}
+   else if(cat==="col"){v.w=parseInch($("etW").value);v.d=parseInch($("etD").value);if(!(v.w>=6&&v.w<=48&&v.d>=6&&v.d<=48)){toast("Column 6 - 48 inch");return}}
    else{v.k=$("etK").value;v.w=parseFI($("etW").value);v.h=parseFI($("etH").value);if($("etS"))v.sill=parseFI($("etS").value);if(!(v.w>0.5&&v.w<=16&&v.h>0.5&&v.h<=12)){toast("Check width / height");return}}
    var dup=TY(cat).find(function(x){return x!==t&&x.id!==st.id&&tName(cat,x)===nm});if(dup&&nm){toast("A type with that name exists");return}
    snapshot();var inst=isNew?[]:allInst(cat,t);
