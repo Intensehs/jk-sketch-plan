@@ -39,7 +39,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#fff;font-family:Robot
 #dimtip{position:absolute;pointer-events:none;display:none;background:#e8590c;color:#fff;font-weight:700;font-size:18px;padding:5px 10px;border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,.28);white-space:nowrap;z-index:6;transform:translate(-50%,-130%);letter-spacing:.2px}
 #refdist{position:absolute;pointer-events:none;display:none;background:#fff;color:#172b45;border-radius:10px;border:1px solid rgba(13,148,136,.22);box-shadow:0 6px 18px rgba(13,148,136,.16),0 1px 3px rgba(15,23,42,.08);z-index:7;transform:translate(14px,10px);min-width:128px;overflow:hidden;padding:0 0 5px;box-sizing:border-box}
 #refdist:before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#0d9488}
-#refdist .rp-h{background:#f0fdfa;color:#0f766e;font-size:9px;font-weight:700;letter-spacing:.1em;line-height:1.1;padding:6px 12px 5px 14px;text-transform:uppercase}
+#refdist .rp-h{display:flex;align-items:center;background:#f0fdfa;color:#0f766e;font-size:9px;font-weight:700;letter-spacing:.1em;line-height:1.1;padding:6px 8px 5px 14px;text-transform:uppercase}
+#refdist .rp-x{pointer-events:auto;margin-left:auto;border:0;background:transparent;color:#0f766e;font-size:14px;line-height:1;cursor:pointer;padding:0 4px;border-radius:4px;font-weight:700;letter-spacing:0;text-transform:none}
 #refdist .rp-r{display:flex;align-items:center;gap:6px;padding:2px 12px 1px 14px;font-size:12px;line-height:1.3}
 #refdist .rp-dot{width:6px;height:6px;border-radius:50%;background:#0d9488;flex:0 0 auto}
 #refdist .rp-k{color:#64748b;font-weight:600;min-width:1.4em}
@@ -1602,7 +1603,7 @@ function dataURLtoBlob(u){var i=u.indexOf(","),head=u.slice(5,i),b64=/;base64/.t
 function bin(s){var u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
 
 /* ================= CTAK BIM Module - hand drawing house plan ================= */
-var APP="CTAK BIM Module",SUBT="CTAK Construction — BIM Module",VERSION="2.2.1";
+var APP="CTAK BIM Module",SUBT="CTAK Construction — BIM Module",VERSION="2.2.2";
 var ROOMS=["Bedroom","Hall","Kitchen","Toilet","Pooja Room","Staircase","Dining","Portico/Parking","Sit-out","Utility"];
 var TAM={"Bedroom":"படுக்கை அறை","Hall":"ஹால்","Kitchen":"சமையலறை","Toilet":"கழிவறை","Pooja Room":"பூஜை அறை","Staircase":"படிக்கட்டு","Dining":"சாப்பாட்டு அறை","Portico/Parking":"போர்டிகோ","Sit-out":"சிட்-அவுட்","Utility":"யூட்டிலிட்டி"};
 var OPN={D:"Door",W:"Window",V:"Ventilator"},OPC={D:"#8a4b14",W:"#1f5fa8",V:"#3f6f5a"},OPDEF={D:3,W:4,V:2};
@@ -2263,6 +2264,7 @@ function detailsPopup(){var m=S.meta;
   $("dX").onclick=closeModal;$("dOk").onclick=function(){snapshot();m.name=$("dN").value.trim()||defaultName();m.owner=$("dO").value.trim();m.site=$("dS").value.trim();m.date=$("dD").value||today();m.dbl=dbl;m.proj=$("dPr").value.trim();m.ttl=$("dTt").value.trim()||"Ground Floor Plan";m.dno=$("dNo").value.trim()||"A101";m.drawn=$("dBy").value.trim();m.chk=$("dCk").value.trim();m.revs=$("dRv").value;
    var to=parseInch($("dTo").value),ti=parseInch($("dTi").value);if(to>0&&to<36)m.tout=to;if(ti>0&&ti<36)m.tin=ti;m.paper=$("dP").value;var wh=parseFI($("dWh").value);if(!(wh>=7&&wh<=30))wh=parseFloat($("dWh").value);if(wh>=7&&wh<=30){m.wh=wh;curLv().h=wh}closeModal();changed();updTitle()}})}
 function helpPopup(){modal('<div class="mt">'+esc(APP)+'</div><div class="ms">'+esc(SUBT)+' · v'+esc(VERSION)+'</div><div class="ms" style="font-size:15px;line-height:1.5">'+
+ '<b>v2.2.2</b>: The COORDINATES window stays on screen until you pick the next point, press Esc, tap elsewhere, or close it. It no longer disappears on its own.<br><br>'+
  '<b>v2.2.1</b>: <b>CAD drawing import</b> — Import / File → CAD drawing (DXF) as a background to trace over (units, scale, rotation, layers, opacity, lock; end points and midpoints snap; saved with the drawing; DWG: save as DXF first). <b>Snap markers</b> in the Coordinate Picker: square = corner / end point, triangle = midpoint.<br><br>'+
  '<b>v2.2.0</b>: Qty Takeoff has a <b>Combined</b> / <b>Stage-wise</b> toggle. Stage-wise lists the basement in build order — excavation (footing + 1 ft working space, merged where borders overlap, now including Footing-view walls and beams and grade beams), PCC, footing RCC and centering, column stub to NGL, grade beam and plinth beam (read from the Grade Beam / Plinth Beam views, one-side shuttering option) — then the floors; nothing is counted twice. Footings placed only in the Footing view now count in Combined too. New wall type <b>Granite-centering hybrid</b> (granite face, one-side centering, core RCC, rods). <b>New drawing</b> asks the construction method (Granite-Concrete Sandwich or Normal); change it later in Drawing details.<br>'+
  '<b>v2.1.9</b>: Footing is a full drawing view (walls, beams, columns, slab, doors/windows, dimensions, text, Modify, Coordinate Picker) on a separate foundation level — it does not change floor plans, sheets, 3D or takeoff. Auto footings still follow Ground Floor columns; a live EW +1′ excavation outline wraps every object and merges where they overlap. Grade Beam and Plinth Beam chips sit after Footing (Plinth Beam is the same stored layout as S106). Coordinate Picker: with R1–R3 set, a tap shows distances (m, 3 dp) without using Wall first. Corners snap exactly.<br>'+
@@ -7316,12 +7318,12 @@ if(typeof module!=="undefined"&&module.exports)module.exports={fndViewOn:fndView
    Stored once per drawing on S.meta.rp (not per level, not an element).
    Drawn on every plan; skipped on sheets / PDF / DXF / BOQ. Older files without meta.rp open as empty.
    Dashed guides exist only while the overlay is showing (UI._rpAt); never saved. */
-var RP_FT_M=0.3048, RP_TTL=4000, RP_TEAL="#0d9488", RP_TEAL_DK="#0f766e", RP_PLACE={draw:1,col:1,meas:1,dim:1,beam:1,rail:1,grid:1,dline:1,sec:1,spot:1,bound:1,cwall:1,proom:1,furn:1,elec:1,open:1,text:1};
+var RP_FT_M=0.3048, RP_TEAL="#0d9488", RP_TEAL_DK="#0f766e", RP_PLACE={draw:1,col:1,meas:1,dim:1,beam:1,rail:1,grid:1,dline:1,sec:1,spot:1,bound:1,cwall:1,proom:1,furn:1,elec:1,open:1,text:1};
 function rpFtToM(ft){return ft*RP_FT_M}
 function rpFmtDist(ft,unit){var m=rpFtToM(ft);return unit==="cm"?(m*100).toFixed(1)+" cm":m.toFixed(3)+" m"}
 function rpLabelRows(pt,refs,unit){if(!pt||!refs||!refs.length)return [];return refs.map(function(r,i){return {k:"R"+(i+1),v:rpFmtDist(Math.hypot(pt.x-r.x,pt.y-r.y),unit||"m")}})}
 function rpLabelText(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);return L.length?["COORDINATES"].concat(L.map(function(r){return r.k+"  "+r.v})).join("\n"):""}
-function rpLabelHTML(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);if(!L.length)return "";return '<div class="rp-h">COORDINATES</div>'+L.map(function(r){return '<div class="rp-r"><span class="rp-dot"></span><span class="rp-k">'+r.k+'</span><span class="rp-v">'+r.v+"</span></div>"}).join("")}
+function rpLabelHTML(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);if(!L.length)return "";return '<div class="rp-h">COORDINATES<button type="button" class="rp-x" aria-label="Close" title="Close">×</button></div>'+L.map(function(r){return '<div class="rp-r"><span class="rp-dot"></span><span class="rp-k">'+r.k+'</span><span class="rp-v">'+r.v+"</span></div>"}).join("")}
 function rpGuides(at,refs){if(!at||!refs||!refs.length||!isFinite(+at.x)||!isFinite(+at.y))return [];return refs.map(function(r){return {x1:+at.x,y1:+at.y,x2:+r.x,y2:+r.y}})}
 function rpUnit(){if(UI&&(UI.refUnit==="cm"||UI.refUnit==="m"))return UI.refUnit;var u=(typeof LS!=="undefined")?LS.get("jksp_refunit","m"):"m";if(UI)UI.refUnit=u==="cm"?"cm":"m";return (UI&&UI.refUnit)||"m"}
 function rpSetUnit(u){u=u==="cm"?"cm":"m";if(UI)UI.refUnit=u;if(typeof LS!=="undefined")LS.set("jksp_refunit",u)}
@@ -7330,11 +7332,14 @@ function rpPts(){return (typeof S!=="undefined"&&S&&S.meta)?rpSanitize(S.meta.rp
 function rpStore(arr){if(typeof S==="undefined"||!S)return;S.meta=S.meta||{};var a=rpSanitize(arr);if(!a.length)delete S.meta.rp;else S.meta.rp=a}
 function rpReady(){return rpPts().length>=3}
 function rpHide(){var had=UI&&UI._rpAt;var el=typeof $==="function"?$("refdist"):null;if(el)el.style.display="none";if(UI)UI._rpAt=null;if(rpShow._t){clearTimeout(rpShow._t);rpShow._t=0}if(had&&typeof render==="function")render()}
+function rpBindClose(el){var b=el&&el.querySelector?el.querySelector(".rp-x"):null;if(!b)return;
+ b.onpointerdown=function(ev){if(ev){ev.preventDefault();ev.stopPropagation()}};
+ b.onclick=function(ev){if(ev){ev.preventDefault();ev.stopPropagation()}rpHide()}}
 function rpShow(x,y){if(!rpReady()||typeof $!=="function")return;var el=$("refdist");if(!el||typeof w2s!=="function")return;
  var scr=w2s(x,y);el.innerHTML=rpLabelHTML({x:x,y:y},rpPts(),rpUnit());el.style.display="block";
  el.style.left=Math.max(8,Math.min((typeof CW==="number"?CW:innerWidth)-8,scr.x))+"px";
  el.style.top=Math.max(8,scr.y)+"px";
- UI._rpAt={x:x,y:y};clearTimeout(rpShow._t);rpShow._t=setTimeout(rpHide,RP_TTL);if(typeof render==="function")render()}
+ UI._rpAt={x:x,y:y};if(rpShow._t){clearTimeout(rpShow._t);rpShow._t=0}rpBindClose(el);if(typeof render==="function")render()}
 function rpOnWorld(x,y){if(!rpReady()||(UI&&(UI.clean||UI.elev))||x==null||y==null||!isFinite(x)||!isFinite(y))return;rpShow(x,y)}
 function rpFndViewOn(){return (typeof ftgViewOn==="function"&&ftgViewOn())||(typeof fndViewOn==="function"&&fndViewOn())}
 function rpSnapAt(w){return typeof snapPick==="function"?snapPick(w):{x:w.x,y:w.y}}
@@ -7394,9 +7399,10 @@ if(typeof ctxAction==="function"){var _rpCtxAction=ctxAction;ctxAction=function(
  if(k==="rpclear"){if(typeof snapshot==="function")snapshot();rpStore([]);rpHide();if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}toast("Coordinate Picker cleared");return}
  return _rpCtxAction.apply(this,arguments)}}
 if(typeof newDrawing==="function"){var _rpNew=newDrawing;newDrawing=function(){rpHide();return _rpNew.apply(this,arguments)}}
+if(typeof document!=="undefined"&&document.addEventListener)document.addEventListener("keydown",function(e){if((e.key==="Escape"||e.key==="Esc")&&UI&&UI._rpAt)rpHide()},true)
 
 if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,rows:rpLabelRows,guides:rpGuides,pin:rpPinGeom,ftToM:rpFtToM,show:rpShow,hide:rpHide,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit,place:rpPlaceRef}}
-if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpPinGeom:rpPinGeom,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,rpPlaceRef:rpPlaceRef,rpOnWorld:rpOnWorld,rpShowSnapped:rpShowSnapped,rpFndViewOn:rpFndViewOn,rpReady:rpReady,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL,RP_PIN_DX:RP_PIN_DX,RP_PIN_DY:RP_PIN_DY,RP_PIN_R:RP_PIN_R};
+if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpPinGeom:rpPinGeom,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,rpPlaceRef:rpPlaceRef,rpOnWorld:rpOnWorld,rpShow:rpShow,rpHide:rpHide,rpShowSnapped:rpShowSnapped,rpFndViewOn:rpFndViewOn,rpReady:rpReady,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL,RP_PIN_DX:RP_PIN_DX,RP_PIN_DY:RP_PIN_DY,RP_PIN_R:RP_PIN_R};
 
 /* ===== Stage-wise basement takeoff (Qty Takeoff toggle) =====
    v2.1.9 storage adapters (all fall back gracefully for 2.1.8 / older files):
