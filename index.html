@@ -1602,7 +1602,7 @@ function dataURLtoBlob(u){var i=u.indexOf(","),head=u.slice(5,i),b64=/;base64/.t
 function bin(s){var u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
 
 /* ================= CTAK BIM Module - hand drawing house plan ================= */
-var APP="CTAK BIM Module",SUBT="CTAK Construction — BIM Module",VERSION="2.1.9";
+var APP="CTAK BIM Module",SUBT="CTAK Construction — BIM Module",VERSION="2.2.0";
 var ROOMS=["Bedroom","Hall","Kitchen","Toilet","Pooja Room","Staircase","Dining","Portico/Parking","Sit-out","Utility"];
 var TAM={"Bedroom":"படுக்கை அறை","Hall":"ஹால்","Kitchen":"சமையலறை","Toilet":"கழிவறை","Pooja Room":"பூஜை அறை","Staircase":"படிக்கட்டு","Dining":"சாப்பாட்டு அறை","Portico/Parking":"போர்டிகோ","Sit-out":"சிட்-அவுட்","Utility":"யூட்டிலிட்டி"};
 var OPN={D:"Door",W:"Window",V:"Ventilator"},OPC={D:"#8a4b14",W:"#1f5fa8",V:"#3f6f5a"},OPDEF={D:3,W:4,V:2};
@@ -2263,6 +2263,7 @@ function detailsPopup(){var m=S.meta;
   $("dX").onclick=closeModal;$("dOk").onclick=function(){snapshot();m.name=$("dN").value.trim()||defaultName();m.owner=$("dO").value.trim();m.site=$("dS").value.trim();m.date=$("dD").value||today();m.dbl=dbl;m.proj=$("dPr").value.trim();m.ttl=$("dTt").value.trim()||"Ground Floor Plan";m.dno=$("dNo").value.trim()||"A101";m.drawn=$("dBy").value.trim();m.chk=$("dCk").value.trim();m.revs=$("dRv").value;
    var to=parseInch($("dTo").value),ti=parseInch($("dTi").value);if(to>0&&to<36)m.tout=to;if(ti>0&&ti<36)m.tin=ti;m.paper=$("dP").value;var wh=parseFI($("dWh").value);if(!(wh>=7&&wh<=30))wh=parseFloat($("dWh").value);if(wh>=7&&wh<=30){m.wh=wh;curLv().h=wh}closeModal();changed();updTitle()}})}
 function helpPopup(){modal('<div class="mt">'+esc(APP)+'</div><div class="ms">'+esc(SUBT)+' · v'+esc(VERSION)+'</div><div class="ms" style="font-size:15px;line-height:1.5">'+
+ '<b>v2.2.0</b>: Qty Takeoff has a <b>Combined</b> / <b>Stage-wise</b> toggle. Stage-wise lists the basement in build order — excavation (footing + 1 ft working space, merged where borders overlap, now including Footing-view walls and beams and grade beams), PCC, footing RCC and centering, column stub to NGL, grade beam and plinth beam (read from the Grade Beam / Plinth Beam views, one-side shuttering option) — then the floors; nothing is counted twice. Footings placed only in the Footing view now count in Combined too. New wall type <b>Granite-centering hybrid</b> (granite face, one-side centering, core RCC, rods). <b>New drawing</b> asks the construction method (Granite-Concrete Sandwich or Normal); change it later in Drawing details.<br>'+
  '<b>v2.1.9</b>: Footing is a full drawing view (walls, beams, columns, slab, doors/windows, dimensions, text, Modify, Coordinate Picker) on a separate foundation level — it does not change floor plans, sheets, 3D or takeoff. Auto footings still follow Ground Floor columns; a live EW +1′ excavation outline wraps every object and merges where they overlap. Grade Beam and Plinth Beam chips sit after Footing (Plinth Beam is the same stored layout as S106). Coordinate Picker: with R1–R3 set, a tap shows distances (m, 3 dp) without using Wall first. Corners snap exactly.<br>'+
  '<b>v2.1.8</b>: Coordinate Picker — tap R1–R3 on the plan; a placement click shows distances in metres (3 dp) or centimetres (1 dp). 1/8" snap. Points are stored once per drawing and show on every floor. Not in PDF/sheets. Footing view tab (interactive foundation plan). Align accepts a column as the reference, either tap order. Typed sizes accept 450cm / 4.5m / 4500mm (display stays feet-inches).<br>'+
  '<b>v2.1.7</b>: Beam default size is the thickness of the wall it sits on by 18 inch depth (Width = wall thickness is on by default; 9 inch fallback when there is no wall). Existing drawings are unchanged.<br>'+
@@ -6002,14 +6003,17 @@ if(window.JKS){JKS.onBack=onBack;JKS.newDrawing=newDrawingAsk;JKS.autosave=autos
 function cuFt(v){return Math.round(v*100)/100}
 function sqFt(v){return Math.round(v*10)/10}
 function kgR(v){return Math.round(v*10)/10}
+/* every footing site: Ground Floor columns + columns placed only in the Footing view (S.fdn.cols), same position counted once */
+function qtyFtgCols(){var base=((S.L&&S.L[0]&&S.L[0].cols)||[]).slice(),x=S.fdn&&!Array.isArray(S.fdn)&&S.fdn.cols;
+ (Array.isArray(x)?x:[]).forEach(function(c){if(!c||!isFinite(c.x)||!isFinite(c.y))return;if(!base.some(function(o){return Math.abs(o.x-c.x)<0.05&&Math.abs(o.y-c.y)<0.05}))base.push(c)});return base}
 function qtySteel(){var kg=0,note=[];
  S.L.forEach(function(Lv,i){withLevel(i,function(){
   (typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):(S.cols||[])).forEach(function(c){var r=colRB(c),H=Lv.h+(i===0?(ftgOf(c).dep||5):0),lenM=H*0.3048,main=r.n*lenM*kgm(r.dia),peri=2*(c.w+c.d)/39.37,ties=Math.max(1,Math.ceil(H*304.8/r.sp))*(peri+0.05)*kgm(r.tie);kg+=main+ties});
   (Lv.beams||[]).forEach(function(m){var r=beamRB(m),L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),Lm=L*0.3048,main=(r.top*kgm(r.td)+r.bot*kgm(r.bd))*Lm,stirr=Math.max(1,Math.ceil(L*304.8/r.sp))*(2*(m.w+m.d)/39.37+0.05)*kgm(r.st);kg+=main+stirr});
-  if(i===0)(S.cols||[]).forEach(function(c){var f=ftgOf(c),nx=Math.max(2,Math.ceil(f.l*304.8/f.sp)+1),ny=Math.max(2,Math.ceil(f.w*304.8/f.sp)+1);kg+=nx*(f.w*0.3048)*kgm(f.dia)+ny*(f.l*0.3048)*kgm(f.dia)});
+  if(i===0)qtyFtgCols().forEach(function(c){var f=ftgOf(c),nx=Math.max(2,Math.ceil(f.l*304.8/f.sp)+1),ny=Math.max(2,Math.ceil(f.w*304.8/f.sp)+1);kg+=nx*(f.w*0.3048)*kgm(f.dia)+ny*(f.l*0.3048)*kgm(f.dia)});
   var RI=roomsInfo(),sr=slabRB();RI.faces.forEach(function(f){var a=f.carpet!=null?f.carpet:f.area,md=sr.md,ms=sr.ms/1000,dd=sr.dd,ds=sr.ds/1000;kg+=(a*0.092903)*(kgm(md)/ms+kgm(dd)/ds)})})});
  return kg}
-function qtyBuild(){var wallL=0,wallA=0,wallV=0,brick=0,opA=0,doors=0,wins=0,rails=0,floorA=0,wallTile=0,paintW=0,paintC=0,ftgN=0,ftgExc=0,ftgConc=0,colV=0,beamV=0,slabV=0,slabA=0,cent=0,wireL=0,ductL=0,pipeL=0,ePts=0,mPts=0,pPts=0,furnN=0,rooms=[];
+function qtyBuild(){var wallL=0,wallA=0,wallV=0,brick=0,opA=0,doors=0,wins=0,rails=0,floorA=0,wallTile=0,paintW=0,paintC=0,ftgN=0,ftgExc=0,ftgConc=0,ftgCent=0,gbCent=0,pbCent=0,colV=0,beamV=0,slabV=0,slabA=0,cent=0,wireL=0,ductL=0,pipeL=0,ePts=0,mPts=0,pPts=0,furnN=0,rooms=[];
  S.L.forEach(function(Lv,i){withLevel(i,function(){var H=Lv.h,sl=(Lv.slab||5)/12,RI=roomsInfo();
   (S.segs||[]).forEach(function(s){var L=segLen(s),t=wallT(s);wallL+=L;wallA+=L*H;wallV+=L*t*H;brick+=L*t*H});
   (S.ops||[]).forEach(function(o){var w=o.w||3,h=opH(o);opA+=w*h;if(o.type==="D")doors++;else wins++;wallA=Math.max(0,wallA-w*h);paintW=paintW});
@@ -6017,7 +6021,7 @@ function qtyBuild(){var wallL=0,wallA=0,wallV=0,brick=0,opA=0,doors=0,wins=0,rai
   RI.faces.forEach(function(f){var a=f.carpet!=null?f.carpet:f.area,per=0;for(var k=0;k<f.pts.length;k++){var p=f.pts[k],q=f.pts[(k+1)%f.pts.length];per+=Math.hypot(q.x-p.x,q.y-p.y)}floorA+=a;paintC+=a;paintW+=per*(H-sl);wallTile+=per*4;slabA+=a;slabV+=a*sl;cent+=a+per*(H*0.15);
    rooms.push({name:(S.L.length>1?Lv.name+": ":"")+(f.labels[0]?f.labels[0].name:"Room"),area:sqFt(a),level:Lv.name})});
   (typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):(S.cols||[])).forEach(function(c){var w=c.w/12,d=c.d/12;colV+=w*d*H;cent+=2*(w+d)*H});
-  if(i===0)(S.cols||[]).forEach(function(c){var f=ftgOf(c),fw=f.w,fl=f.l,ft=f.t,dep=f.dep;ftgN++;ftgExc+=fw*fl*dep;ftgConc+=fw*fl*ft;cent+=2*(fw+fl)*ft});
+  if(i===0)qtyFtgCols().forEach(function(c){var f=ftgOf(c),fw=f.w,fl=f.l,ft=f.t,dep=f.dep;ftgN++;ftgExc+=fw*fl*dep;ftgConc+=fw*fl*ft;cent+=2*(fw+fl)*ft;ftgCent+=2*(fw+fl)*ft});
   (Lv.beams||[]).forEach(function(m){var L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),w=m.w/12,d=m.d/12;beamV+=L*w*d;cent+=L*(w+2*d)});
   (S.ewires||[]).forEach(function(m){wireL+=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y)});
   (S.ducts||[]).forEach(function(m){ductL+=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y)});
@@ -6025,11 +6029,11 @@ function qtyBuild(){var wallL=0,wallA=0,wallV=0,brick=0,opA=0,doors=0,wins=0,rai
   ePts+=(S.elec||[]).length;mPts+=(S.mech||[]).length;pPts+=(S.plumb||[]).length;furnN+=(S.furn||[]).length})});
  if(typeof roofPlanPoly==="function"){var RP=roofPlanPoly();if(RP&&RP.length>=3){var ra=Math.abs(polyArea(RP)),th=((S.L[topLevel()]||{}).slab||5)/12;if(ra>slabA){slabA=ra;slabV=ra*th}}}
  var gbV=0,pbV=0;function fndVol(m,dv){var L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),w=(m.w||9)/12,d=(m.d||dv)/12;return {v:L*w*d,c:L*(w+2*d)}}
- ((S.gb&&S.gb.beams)||S.gbeams||[]).forEach(function(m){var q=fndVol(m,36);gbV+=q.v;cent+=q.c});
- ((S.pb&&S.pb.beams)||S.pbeams||[]).forEach(function(m){var q=fndVol(m,12);pbV+=q.v;cent+=q.c});
+ ((S.gb&&S.gb.beams)||S.gbeams||[]).forEach(function(m){var q=fndVol(m,36);gbV+=q.v;cent+=q.c;gbCent+=q.c});
+ ((S.pb&&S.pb.beams)||S.pbeams||[]).forEach(function(m){var q=fndVol(m,12);pbV+=q.v;cent+=q.c;pbCent+=q.c});
  var steel=qtySteel();
  function row(id,name,unit,qty,note){return {id:id,name:name,unit:unit,qty:+(+qty).toFixed(2),note:note||""}}
- return {rooms:rooms,sections:[
+ return {rooms:rooms,parts:{ftgCent:ftgCent,gbCent:gbCent,pbCent:pbCent},sections:[
   {id:"ftg",name:"Footing",rows:[row("ftg_n","Footings (nos)","nos",ftgN),row("ftg_exc","Excavation","cu.ft",ftgExc,"size × depth"),row("ftg_pcc","PCC bed (assumed 3\")","cu.ft",ftgN?ftgExc*0.05:0),row("ftg_rcc","RCC footing concrete","cu.ft",ftgConc)]},
   {id:"conc",name:"Concrete (RCC)",rows:[row("c_ftg","Footing","cu.ft",ftgConc),row("c_col","Column","cu.ft",colV,"volume on each floor a column stands on; dashed projections are not extra columns"),row("c_beam","Beam","cu.ft",beamV),row("c_gb","Grade beam","cu.ft",gbV,"from Grade Beam view"),row("c_pb","Plinth beam","cu.ft",pbV,"from Plinth Beam view (same layout as S106)"),row("c_slab","Slab / roof (incl. overhang)","cu.ft",slabV),row("c_tot","Total RCC","cu.ft",ftgConc+colV+beamV+gbV+pbV+slabV)]},
   {id:"cent",name:"Centering / shuttering",rows:[row("cent","Shuttering area","sq.ft",cent,"footing + column + beam + grade/plinth beam (3-side) + slab") ]},
@@ -7495,8 +7499,8 @@ var GCH_EST=[{sec:"Granite-centering hybrid",id:"gch_gran_a",name:"Interior gran
 function stagePcc(doc){doc=tkDoc(doc);var vol=0,th=0;
  footCols(doc).forEach(function(c){var f=tkFtgOf(c,doc);th=f.pcc||3;vol+=f.l*f.w*(th/12)});
  return {vol:vol,th:th||3}}
-function stageFtgRcc(doc){doc=tkDoc(doc);var vol=0;
- footCols(doc).forEach(function(c){var f=tkFtgOf(c,doc);vol+=f.l*f.w*f.t});return {vol:vol}}
+function stageFtgRcc(doc){doc=tkDoc(doc);var vol=0,cent=0;
+ footCols(doc).forEach(function(c){var f=tkFtgOf(c,doc);vol+=f.l*f.w*f.t;cent+=2*(f.l+f.w)*f.t});return {vol:vol,cent:cent}}
 function stageStub(doc){doc=tkDoc(doc);var vol=0,n=0;
  footCols(doc).forEach(function(c){var f=tkFtgOf(c,doc),h=Math.max(0,f.dep-f.t),w=(c.w||9)/12,d=(c.d||9)/12;n++;vol+=w*d*h});
  return {vol:vol,n:n,note:"column from footing top to NGL (not floor height)"}}
@@ -7511,30 +7515,78 @@ function stagePlinth(doc){doc=tkDoc(doc);var P=pbList(doc),len=0,conc=0,cent=0,s
   note:P.stored?"Plinth Beam view layout (S.pb) · per-beam sizes":"S.meta.st.pb · along ground-floor wall lines (S106 layout)"}}
 function tkBox(x,y,w,l){var hw=w/2,hl=l/2;return [{x:x-hw,y:y-hl},{x:x+hw,y:y-hl},{x:x+hw,y:y+hl},{x:x-hw,y:y+hl}]}
 function tkArea(P){var a=0;for(var i=0;i<P.length;i++){var p=P[i],q=P[(i+1)%P.length];a+=p.x*q.y-q.x*p.y}return a/2}
-/* Excavation: footing + working space each side. Overlapping working-space borders are merged (as drawn in the Footing view)
-   when every footing has the same depth; otherwise each footing is excavated on its own. */
-function stageExcavation(doc){doc=tkDoc(doc);var cfg=stageCfg(doc),cols=footCols(doc),n=0,vol=0,sep=0,deps={},note="footing + "+cfg.ws+" ft working space each side × depth";
- var polys=[];cols.forEach(function(c){var f=tkFtgOf(c,doc);n++;sep+=(f.l+2*cfg.ws)*(f.w+2*cfg.ws)*f.dep;deps[f.dep]=1;
-  polys.push({c:c,x:c.x,y:c.y,f:f})});
- vol=sep;var dk=Object.keys(deps);
- if(n>1&&dk.length===1&&typeof ftgPolyUnion==="function"&&typeof ftgPolyOff==="function"){
-  try{var merged=ftgPolyUnion(polys.map(function(q){return typeof ftgPoly==="function"?ftgPoly(q.c):tkBox(q.x,q.y,q.f.w,q.f.l)})),a=0;
-   merged.forEach(function(P){var O=ftgPolyOff(P,cfg.ws);a+=Math.abs(tkArea(O))});
-   if(a>0&&a<=sep/+dk[0]+1e-6){vol=a*(+dk[0]);if(sep-vol>0.01)note+=" · overlapping borders merged"}}catch(e){}}
- return {n:n,vol:vol,sep:sep,note:note}}
+/* oriented rectangle along a→b, width wFt, each end extended by ext, everything grown by grow (= the working space) */
+function tkRun(a,b,wFt,ext,grow){var dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);if(!(L>1e-9))return null;
+ var ux=dx/L,uy=dy/L,hw=wFt/2+grow,e=ext+grow,nx=-uy*hw,ny=ux*hw,ax=a.x-ux*e,ay=a.y-uy*e,bx=b.x+ux*e,by=b.y+uy*e;
+ return [{x:ax+nx,y:ay+ny},{x:bx+nx,y:by+ny},{x:bx-nx,y:by-ny},{x:ax-nx,y:ay-ny}]}
+/* exact area of the union of CONVEX polygons (vertical-slab method; holes are respected, unlike the drawn outline). */
+function tkUnionArea(polys){polys=polys.filter(function(P){return P&&P.length>=3});if(!polys.length)return 0;
+ var edges=[],xs=[];polys.forEach(function(P,pi){for(var i=0;i<P.length;i++){var a=P[i],b=P[(i+1)%P.length];edges.push({ax:a.x,ay:a.y,bx:b.x,by:b.y,pi:pi,x0:Math.min(a.x,b.x),x1:Math.max(a.x,b.x),y0:Math.min(a.y,b.y),y1:Math.max(a.y,b.y)});xs.push(a.x)}});
+ for(var i=0;i<edges.length;i++)for(var j=i+1;j<edges.length;j++){var e=edges[i],f=edges[j];if(e.pi===f.pi)continue;
+  if(e.x1<f.x0||f.x1<e.x0||e.y1<f.y0||f.y1<e.y0)continue;
+  var d1x=e.bx-e.ax,d1y=e.by-e.ay,d2x=f.bx-f.ax,d2y=f.by-f.ay,den=d1x*d2y-d1y*d2x;if(Math.abs(den)<1e-12)continue;
+  var tt=((f.ax-e.ax)*d2y-(f.ay-e.ay)*d2x)/den,uu=((f.ax-e.ax)*d1y-(f.ay-e.ay)*d1x)/den;
+  if(tt>=-1e-9&&tt<=1+1e-9&&uu>=-1e-9&&uu<=1+1e-9)xs.push(e.ax+tt*d1x)}
+ xs.sort(function(a,b){return a-b});var u=[];xs.forEach(function(x){if(!u.length||x-u[u.length-1]>1e-9)u.push(x)});
+ var area=0;
+ for(var k=0;k+1<u.length;k++){var w=u[k+1]-u[k],xm=(u[k]+u[k+1])/2,iv=[];
+  polys.forEach(function(P,pi){var lo=Infinity,hi=-Infinity;
+   for(var i2=0;i2<P.length;i2++){var a=P[i2],b=P[(i2+1)%P.length],x0=Math.min(a.x,b.x),x1=Math.max(a.x,b.x);if(xm<x0||xm>x1||x1-x0<1e-12)continue;var y=a.y+(b.y-a.y)*(xm-a.x)/(b.x-a.x);if(y<lo)lo=y;if(y>hi)hi=y}
+   if(hi>lo)iv.push([lo,hi])});
+  iv.sort(function(a,b){return a[0]-b[0]});var len=0,cs=null,ce=null;
+  iv.forEach(function(s){if(cs==null){cs=s[0];ce=s[1]}else if(s[0]<=ce){if(s[1]>ce)ce=s[1]}else{len+=ce-cs;cs=s[0];ce=s[1]}});
+  if(cs!=null)len+=ce-cs;area+=len*w}
+ return area}
+/* Items that need excavation, each with its own working-space border polygon (grown by ws) and depth (ft):
+   - footings (ground-floor columns + S.fdn.cols): footing plan, own depth
+   - walls drawn in the Footing view (S.fdn): wall line × thickness, depth = default footing depth
+   - grade beams (S.gb) and tie beams drawn in the Footing view (S.fdn.beams): beam line × width, trench depth = beam depth
+   Runs are extended by half their width at both ends so corners close (like the drawn walls). */
+function stageExcItems(doc){doc=tkDoc(doc);var cfg=stageCfg(doc),ws=cfg.ws,out=[];
+ footCols(doc).forEach(function(c){var f=tkFtgOf(c,doc),cw=c.ftg&&c.ftg.cw>0?+c.ftg.cw:f.w,cl=c.ftg&&c.ftg.cl>0?+c.ftg.cl:f.l,P=tkBox(0,0,cw+2*ws,cl+2*ws),a=(c.rot||0)*Math.PI/180,cs=Math.cos(a),sn=Math.sin(a);
+  out.push({k:"ftg",dep:f.dep,poly:P.map(function(p){return {x:c.x+p.x*cs-p.y*sn,y:c.y+p.x*sn+p.y*cs}}),vol0:(f.l+2*ws)*(f.w+2*ws)*f.dep})});
+ var o=fdnLv(doc),dd=tkFtgOf(null,doc).dep;
+ if(o&&Array.isArray(o.segs)&&o.segs.length){var pts={};(o.pts||[]).forEach(function(p){pts[p.id]=p});var meta=doc.meta||{};
+  o.segs.forEach(function(s){var a=pts[s.a],b=pts[s.b];if(!a||!b)return;var th=(s.th>0?+s.th:(s.k==="I"?+meta.tin:+meta.tout))||9,w=th/12,P=tkRun(a,b,w,w/2,ws);if(P)out.push({k:"wall",dep:dd,poly:P})})}
+ gbEffective(doc).forEach(function(g){if(!g.a||!g.b||g.a.x==null||g.b.x==null)return;var w=(g.w||9)/12,P=tkRun(g.a,g.b,w,w/2,ws);if(P)out.push({k:"beam",dep:g.h,poly:P})});
+ return out}
+/* Excavation volume: working-space borders merged where they overlap (union area, layer by layer in depth, so a deep footing
+   inside a shallow trench is not counted twice and a shallow trench through a deep pit adds nothing). */
+function stageExcavation(doc){doc=tkDoc(doc);var cfg=stageCfg(doc),items=stageExcItems(doc),parts={ftg:0,wall:0,beam:0},cnt={ftg:0,wall:0,beam:0},sep=0;
+ items.forEach(function(it){cnt[it.k]++;var a=Math.abs(tkArea(it.poly));sep+=a*it.dep});
+ var deps=[];items.forEach(function(it){if(it.dep>0&&deps.indexOf(it.dep)<0)deps.push(it.dep)});deps.sort(function(a,b){return a-b});
+ var vol=0,prev=0;deps.forEach(function(d){var sub=items.filter(function(it){return it.dep>=d-1e-9}).map(function(it){return it.poly});vol+=(d-prev)*tkUnionArea(sub);prev=d});
+ /* attribution for the note: what the footings alone would need */
+ var fOnly=items.filter(function(i){return i.k==="ftg"}),fv=0;prev=0;var fd=[];fOnly.forEach(function(it){if(fd.indexOf(it.dep)<0)fd.push(it.dep)});fd.sort(function(a,b){return a-b});
+ fd.forEach(function(d){fv+=(d-prev)*tkUnionArea(fOnly.filter(function(it){return it.dep>=d-1e-9}).map(function(it){return it.poly}));prev=d});
+ var note="footing + "+cfg.ws+" ft working space each side × depth";
+ if(cnt.wall||cnt.beam)note="footings + "+cfg.ws+" ft working space each side × depth, plus "+(cnt.beam?cnt.beam+" grade/tie beam trench(es) (depth = beam depth)":"")+(cnt.beam&&cnt.wall?" and ":"")+(cnt.wall?cnt.wall+" Footing-view wall(s) (default footing depth)":"");
+ if(sep-vol>0.01)note+=" · overlapping borders merged";
+ return {n:cnt.ftg,vol:vol,sep:sep,ftgVol:fv,extraVol:vol-fv,nWall:cnt.wall,nBeam:cnt.beam,note:note}}
 function stageBasement(doc){doc=tkDoc(doc);var ex=stageExcavation(doc),pcc=stagePcc(doc),rcc=stageFtgRcc(doc),st=stageStub(doc),gb=stageGradeBeams(doc),pb=stagePlinth(doc),fw=fdnWalls(doc);
  return {exc:ex,pcc:pcc,rcc:rcc,stub:st,gb:gb,pb:pb,rows:[
   tkRow("stg_exc","Earthwork excavation","cu.ft",ex.vol,ex.note),
   tkRow("stg_pcc","PCC bed ("+(pcc.th||3)+"\")","cu.ft",pcc.vol,"footing plan × PCC thickness"),
   tkRow("stg_rcc","Footing RCC","cu.ft",rcc.vol,"footing L × W × thickness"),
+  tkRow("stg_rcccent","Footing centering","sq.ft",rcc.cent,"footing perimeter × thickness"),
   tkRow("stg_stub","Column stub (footing top → NGL)","cu.ft",st.vol,st.note),
   tkRow("stg_gb","Grade beam concrete","cu.ft",gb.conc,gb.n+" nos · "+(typeof fi==="function"?fi(gb.len):gb.len.toFixed(2)+" ft")+" · h "+(typeof fi==="function"?fi(stageCfg(doc).gbH):stageCfg(doc).gbH+" ft")),
   tkRow("stg_gbcent","Grade beam centering","sq.ft",gb.cent,gb.note),
   tkRow("stg_pb","Plinth beam concrete","cu.ft",pb.conc,pb.n+" nos · "+pb.sizeTxt+" · "+(typeof fi==="function"?fi(pb.len):pb.len.toFixed(2)+" ft")),
   tkRow("stg_pbcent","Plinth beam shuttering","sq.ft",pb.cent,pb.note)
  ].concat(fw.n?[tkRow("stg_fdnwall","Footing-view walls (length)","r.ft",fw.len,fw.n+" wall(s) drawn in the Footing view (sump / retaining) · length only, not priced")]:[])}}
+/* Stage view = basement rows + floor-wise rows. Anything the basement rows already carry is removed from the floor-wise groups,
+   so it is counted once: footing group, RCC footing / grade beam / plinth beam rows and their shuttering. */
+var STAGE_DUP={c_ftg:1,c_gb:1,c_pb:1};
+function stageFloorWise(s,Q,st){if(s.id==="conc"){var rows=(s.rows||[]).filter(function(r){return !STAGE_DUP[r.id]}),tot=0;
+  rows.forEach(function(r){if(r.id!=="c_tot")tot+=+r.qty||0});
+  rows=rows.map(function(r){return r.id==="c_tot"?Object.assign({},r,{qty:+tot.toFixed(2),name:"Total RCC (floors only)",note:"footing, grade beam and plinth beam concrete are in Stage-wise basement above"}):r});
+  return Object.assign({},s,{rows:rows})}
+ if(s.id==="cent"){var P=Q.parts||{},sub=(P.ftgCent||0)+(P.gbCent||0)+(P.pbCent||0);
+  return Object.assign({},s,{rows:(s.rows||[]).map(function(r){return r.id==="cent"?Object.assign({},r,{qty:+Math.max(0,(+r.qty||0)-sub).toFixed(2),name:"Shuttering area (floors)",note:"column + beam + slab; footing, grade beam and plinth beam shuttering are in Stage-wise basement above"}):r})})}
+ return s}
 function withStageSections(Q,doc){var st=stageBasement(doc),secs=[{id:"stage",name:"Stage-wise basement",rows:st.rows}];
- (Q.sections||[]).forEach(function(s){if(s.id!=="ftg")secs.push(s)});
+ (Q.sections||[]).forEach(function(s){if(s.id!=="ftg")secs.push(stageFloorWise(s,Q,st))});
  return {rooms:Q.rooms||[],sections:secs,stage:true,stageQ:st}}
 
 function decorateQty(Q,opt){opt=opt||{};Q=Q||{sections:[],rooms:[]};
@@ -7548,6 +7600,7 @@ var STAGE_EST=[{sec:"Stage-wise basement",id:"stg_exc",name:"Earthwork excavatio
  {sec:"Stage-wise basement",id:"stg_pcc",name:"PCC bed (stage)",unit:"cu.ft",rate:160,src:"stg_pcc"},
  {sec:"Stage-wise basement",id:"stg_rcc",name:"RCC footing (stage)",unit:"cu.ft",rate:280,src:"stg_rcc"},
  {sec:"Stage-wise basement",id:"stg_stub",name:"RCC column stub to NGL",unit:"cu.ft",rate:310,src:"stg_stub"},
+ {sec:"Stage-wise basement",id:"stg_rcccent",name:"Footing centering (stage)",unit:"sq.ft",rate:48,src:"stg_rcccent"},
  {sec:"Stage-wise basement",id:"stg_gb",name:"RCC grade beam",unit:"cu.ft",rate:300,src:"stg_gb"},
  {sec:"Stage-wise basement",id:"stg_gbcent",name:"Grade beam centering",unit:"sq.ft",rate:48,src:"stg_gbcent"},
  {sec:"Stage-wise basement",id:"stg_pb",name:"RCC plinth beam",unit:"cu.ft",rate:300,src:"stg_pb"},
@@ -7565,7 +7618,9 @@ if(typeof qtyTableHTML==="function"){qtyTableHTML=function(Q){var escF=typeof es
  return h+'</tbody></table>'}}
 if(typeof estLinesFrom==="function"){var _elf0=estLinesFrom;estLinesFrom=function(Q,tpl,saved){var lines=_elf0(Q,tpl,saved),extra={};
  STAGE_EST.concat(GCH_EST).forEach(function(r){extra[r.id]=1;extra[r.src]=1});
- var on=stageCfg().on;return lines.filter(function(L){if(!extra[L.id]&&!extra[L.src])return true;if(String(L.id||L.src||"").indexOf("gch_")===0)return L.qty>0;return on||L.qty>0})}}
+ var on=stageCfg().on,map=typeof qtyFlat==="function"?qtyFlat(Q):{},drop={ftg_exc:1,ftg_pcc:1,ftg_rcc:1,c_gb:1,c_pb:1};
+ if(on)lines.forEach(function(L){if(drop[L.src]&&!map[L.src]&&!(saved&&saved.lockQty&&saved.lockQty[L.id||L.src])){L.qty=0;L.amt=0}}); /* basement rows carry these in Stage-wise: no stale / double cost */
+ return lines.filter(function(L){if(!extra[L.id]&&!extra[L.src])return true;if(String(L.id||L.src||"").indexOf("gch_")===0)return L.qty>0;return on||L.qty>0})}}
 
 function stagePopupHTML(Q){var on=stageCfg().on,cfg=stageCfg(),gb=gbEffective(),escF=typeof esc==="function"?esc:function(s){return String(s)},fiF=typeof fi==="function"?fi:function(v){return v+" ft"};
  var h='<div class="mt">Quantity takeoff</div>';

@@ -168,14 +168,17 @@ if(window.JKS){JKS.onBack=onBack;JKS.newDrawing=newDrawingAsk;JKS.autosave=autos
 function cuFt(v){return Math.round(v*100)/100}
 function sqFt(v){return Math.round(v*10)/10}
 function kgR(v){return Math.round(v*10)/10}
+/* every footing site: Ground Floor columns + columns placed only in the Footing view (S.fdn.cols), same position counted once */
+function qtyFtgCols(){var base=((S.L&&S.L[0]&&S.L[0].cols)||[]).slice(),x=S.fdn&&!Array.isArray(S.fdn)&&S.fdn.cols;
+ (Array.isArray(x)?x:[]).forEach(function(c){if(!c||!isFinite(c.x)||!isFinite(c.y))return;if(!base.some(function(o){return Math.abs(o.x-c.x)<0.05&&Math.abs(o.y-c.y)<0.05}))base.push(c)});return base}
 function qtySteel(){var kg=0,note=[];
  S.L.forEach(function(Lv,i){withLevel(i,function(){
   (typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):(S.cols||[])).forEach(function(c){var r=colRB(c),H=Lv.h+(i===0?(ftgOf(c).dep||5):0),lenM=H*0.3048,main=r.n*lenM*kgm(r.dia),peri=2*(c.w+c.d)/39.37,ties=Math.max(1,Math.ceil(H*304.8/r.sp))*(peri+0.05)*kgm(r.tie);kg+=main+ties});
   (Lv.beams||[]).forEach(function(m){var r=beamRB(m),L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),Lm=L*0.3048,main=(r.top*kgm(r.td)+r.bot*kgm(r.bd))*Lm,stirr=Math.max(1,Math.ceil(L*304.8/r.sp))*(2*(m.w+m.d)/39.37+0.05)*kgm(r.st);kg+=main+stirr});
-  if(i===0)(S.cols||[]).forEach(function(c){var f=ftgOf(c),nx=Math.max(2,Math.ceil(f.l*304.8/f.sp)+1),ny=Math.max(2,Math.ceil(f.w*304.8/f.sp)+1);kg+=nx*(f.w*0.3048)*kgm(f.dia)+ny*(f.l*0.3048)*kgm(f.dia)});
+  if(i===0)qtyFtgCols().forEach(function(c){var f=ftgOf(c),nx=Math.max(2,Math.ceil(f.l*304.8/f.sp)+1),ny=Math.max(2,Math.ceil(f.w*304.8/f.sp)+1);kg+=nx*(f.w*0.3048)*kgm(f.dia)+ny*(f.l*0.3048)*kgm(f.dia)});
   var RI=roomsInfo(),sr=slabRB();RI.faces.forEach(function(f){var a=f.carpet!=null?f.carpet:f.area,md=sr.md,ms=sr.ms/1000,dd=sr.dd,ds=sr.ds/1000;kg+=(a*0.092903)*(kgm(md)/ms+kgm(dd)/ds)})})});
  return kg}
-function qtyBuild(){var wallL=0,wallA=0,wallV=0,brick=0,opA=0,doors=0,wins=0,rails=0,floorA=0,wallTile=0,paintW=0,paintC=0,ftgN=0,ftgExc=0,ftgConc=0,colV=0,beamV=0,slabV=0,slabA=0,cent=0,wireL=0,ductL=0,pipeL=0,ePts=0,mPts=0,pPts=0,furnN=0,rooms=[];
+function qtyBuild(){var wallL=0,wallA=0,wallV=0,brick=0,opA=0,doors=0,wins=0,rails=0,floorA=0,wallTile=0,paintW=0,paintC=0,ftgN=0,ftgExc=0,ftgConc=0,ftgCent=0,gbCent=0,pbCent=0,colV=0,beamV=0,slabV=0,slabA=0,cent=0,wireL=0,ductL=0,pipeL=0,ePts=0,mPts=0,pPts=0,furnN=0,rooms=[];
  S.L.forEach(function(Lv,i){withLevel(i,function(){var H=Lv.h,sl=(Lv.slab||5)/12,RI=roomsInfo();
   (S.segs||[]).forEach(function(s){var L=segLen(s),t=wallT(s);wallL+=L;wallA+=L*H;wallV+=L*t*H;brick+=L*t*H});
   (S.ops||[]).forEach(function(o){var w=o.w||3,h=opH(o);opA+=w*h;if(o.type==="D")doors++;else wins++;wallA=Math.max(0,wallA-w*h);paintW=paintW});
@@ -183,7 +186,7 @@ function qtyBuild(){var wallL=0,wallA=0,wallV=0,brick=0,opA=0,doors=0,wins=0,rai
   RI.faces.forEach(function(f){var a=f.carpet!=null?f.carpet:f.area,per=0;for(var k=0;k<f.pts.length;k++){var p=f.pts[k],q=f.pts[(k+1)%f.pts.length];per+=Math.hypot(q.x-p.x,q.y-p.y)}floorA+=a;paintC+=a;paintW+=per*(H-sl);wallTile+=per*4;slabA+=a;slabV+=a*sl;cent+=a+per*(H*0.15);
    rooms.push({name:(S.L.length>1?Lv.name+": ":"")+(f.labels[0]?f.labels[0].name:"Room"),area:sqFt(a),level:Lv.name})});
   (typeof colsOnFloor==="function"?colsOnFloor(i,{all:true}):(S.cols||[])).forEach(function(c){var w=c.w/12,d=c.d/12;colV+=w*d*H;cent+=2*(w+d)*H});
-  if(i===0)(S.cols||[]).forEach(function(c){var f=ftgOf(c),fw=f.w,fl=f.l,ft=f.t,dep=f.dep;ftgN++;ftgExc+=fw*fl*dep;ftgConc+=fw*fl*ft;cent+=2*(fw+fl)*ft});
+  if(i===0)qtyFtgCols().forEach(function(c){var f=ftgOf(c),fw=f.w,fl=f.l,ft=f.t,dep=f.dep;ftgN++;ftgExc+=fw*fl*dep;ftgConc+=fw*fl*ft;cent+=2*(fw+fl)*ft;ftgCent+=2*(fw+fl)*ft});
   (Lv.beams||[]).forEach(function(m){var L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),w=m.w/12,d=m.d/12;beamV+=L*w*d;cent+=L*(w+2*d)});
   (S.ewires||[]).forEach(function(m){wireL+=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y)});
   (S.ducts||[]).forEach(function(m){ductL+=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y)});
@@ -191,11 +194,11 @@ function qtyBuild(){var wallL=0,wallA=0,wallV=0,brick=0,opA=0,doors=0,wins=0,rai
   ePts+=(S.elec||[]).length;mPts+=(S.mech||[]).length;pPts+=(S.plumb||[]).length;furnN+=(S.furn||[]).length})});
  if(typeof roofPlanPoly==="function"){var RP=roofPlanPoly();if(RP&&RP.length>=3){var ra=Math.abs(polyArea(RP)),th=((S.L[topLevel()]||{}).slab||5)/12;if(ra>slabA){slabA=ra;slabV=ra*th}}}
  var gbV=0,pbV=0;function fndVol(m,dv){var L=Math.hypot(m.b.x-m.a.x,m.b.y-m.a.y),w=(m.w||9)/12,d=(m.d||dv)/12;return {v:L*w*d,c:L*(w+2*d)}}
- ((S.gb&&S.gb.beams)||S.gbeams||[]).forEach(function(m){var q=fndVol(m,36);gbV+=q.v;cent+=q.c});
- ((S.pb&&S.pb.beams)||S.pbeams||[]).forEach(function(m){var q=fndVol(m,12);pbV+=q.v;cent+=q.c});
+ ((S.gb&&S.gb.beams)||S.gbeams||[]).forEach(function(m){var q=fndVol(m,36);gbV+=q.v;cent+=q.c;gbCent+=q.c});
+ ((S.pb&&S.pb.beams)||S.pbeams||[]).forEach(function(m){var q=fndVol(m,12);pbV+=q.v;cent+=q.c;pbCent+=q.c});
  var steel=qtySteel();
  function row(id,name,unit,qty,note){return {id:id,name:name,unit:unit,qty:+(+qty).toFixed(2),note:note||""}}
- return {rooms:rooms,sections:[
+ return {rooms:rooms,parts:{ftgCent:ftgCent,gbCent:gbCent,pbCent:pbCent},sections:[
   {id:"ftg",name:"Footing",rows:[row("ftg_n","Footings (nos)","nos",ftgN),row("ftg_exc","Excavation","cu.ft",ftgExc,"size × depth"),row("ftg_pcc","PCC bed (assumed 3\")","cu.ft",ftgN?ftgExc*0.05:0),row("ftg_rcc","RCC footing concrete","cu.ft",ftgConc)]},
   {id:"conc",name:"Concrete (RCC)",rows:[row("c_ftg","Footing","cu.ft",ftgConc),row("c_col","Column","cu.ft",colV,"volume on each floor a column stands on; dashed projections are not extra columns"),row("c_beam","Beam","cu.ft",beamV),row("c_gb","Grade beam","cu.ft",gbV,"from Grade Beam view"),row("c_pb","Plinth beam","cu.ft",pbV,"from Plinth Beam view (same layout as S106)"),row("c_slab","Slab / roof (incl. overhang)","cu.ft",slabV),row("c_tot","Total RCC","cu.ft",ftgConc+colV+beamV+gbV+pbV+slabV)]},
   {id:"cent",name:"Centering / shuttering",rows:[row("cent","Shuttering area","sq.ft",cent,"footing + column + beam + grade/plinth beam (3-side) + slab") ]},

@@ -74,7 +74,10 @@ near("plinth shuttering 198",pb.cent,198);
 
 var rows=tk.stageBasement(S).rows;
 function row(id){return rows.find(function(r){return r.id===id})}
-near("row stg_exc",row("stg_exc").qty,720);
+/* gbAlongPb fallback is on here, so the excavation also takes the 4 grade-beam trenches (9" wide, 3 ft deep, +1 ft working space,
+   runs closed at the corners): layer 0–3 ft = strip ring 198 + 4 × 19.5 of pit corners outside the strip = 276 sq.ft; 3–5 ft = 4 pits × 36.
+   Volume = 276×3 + 144×2 = 1116 cft (footings alone: 720). */
+near("row stg_exc 1116 (footings 720 + grade-beam trenches merged)",row("stg_exc").qty,1116);
 near("row stg_pcc",row("stg_pcc").qty,16);
 near("row stg_rcc",row("stg_rcc").qty,96);
 near("row stg_stub",row("stg_stub").qty,7.88,0.011); /* toFixed(2) */
