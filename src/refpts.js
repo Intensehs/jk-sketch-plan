@@ -2,12 +2,12 @@
    Stored once per drawing on S.meta.rp (not per level, not an element).
    Drawn on every plan; skipped on sheets / PDF / DXF / BOQ. Older files without meta.rp open as empty.
    Dashed guides exist only while the overlay is showing (UI._rpAt); never saved. */
-var RP_FT_M=0.3048, RP_TTL=4000, RP_TEAL="#0d9488", RP_TEAL_DK="#0f766e", RP_PLACE={draw:1,col:1,meas:1,dim:1,beam:1,rail:1,grid:1,dline:1,sec:1,spot:1,bound:1,cwall:1,proom:1,furn:1,elec:1,open:1,text:1};
+var RP_FT_M=0.3048, RP_TEAL="#0d9488", RP_TEAL_DK="#0f766e", RP_PLACE={draw:1,col:1,meas:1,dim:1,beam:1,rail:1,grid:1,dline:1,sec:1,spot:1,bound:1,cwall:1,proom:1,furn:1,elec:1,open:1,text:1};
 function rpFtToM(ft){return ft*RP_FT_M}
 function rpFmtDist(ft,unit){var m=rpFtToM(ft);return unit==="cm"?(m*100).toFixed(1)+" cm":m.toFixed(3)+" m"}
 function rpLabelRows(pt,refs,unit){if(!pt||!refs||!refs.length)return [];return refs.map(function(r,i){return {k:"R"+(i+1),v:rpFmtDist(Math.hypot(pt.x-r.x,pt.y-r.y),unit||"m")}})}
 function rpLabelText(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);return L.length?["COORDINATES"].concat(L.map(function(r){return r.k+"  "+r.v})).join("\n"):""}
-function rpLabelHTML(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);if(!L.length)return "";return '<div class="rp-h">COORDINATES</div>'+L.map(function(r){return '<div class="rp-r"><span class="rp-dot"></span><span class="rp-k">'+r.k+'</span><span class="rp-v">'+r.v+"</span></div>"}).join("")}
+function rpLabelHTML(pt,refs,unit){var L=rpLabelRows(pt,refs,unit);if(!L.length)return "";return '<div class="rp-h">COORDINATES<button type="button" class="rp-x" aria-label="Close" title="Close">×</button></div>'+L.map(function(r){return '<div class="rp-r"><span class="rp-dot"></span><span class="rp-k">'+r.k+'</span><span class="rp-v">'+r.v+"</span></div>"}).join("")}
 function rpGuides(at,refs){if(!at||!refs||!refs.length||!isFinite(+at.x)||!isFinite(+at.y))return [];return refs.map(function(r){return {x1:+at.x,y1:+at.y,x2:+r.x,y2:+r.y}})}
 function rpUnit(){if(UI&&(UI.refUnit==="cm"||UI.refUnit==="m"))return UI.refUnit;var u=(typeof LS!=="undefined")?LS.get("jksp_refunit","m"):"m";if(UI)UI.refUnit=u==="cm"?"cm":"m";return (UI&&UI.refUnit)||"m"}
 function rpSetUnit(u){u=u==="cm"?"cm":"m";if(UI)UI.refUnit=u;if(typeof LS!=="undefined")LS.set("jksp_refunit",u)}
@@ -16,11 +16,14 @@ function rpPts(){return (typeof S!=="undefined"&&S&&S.meta)?rpSanitize(S.meta.rp
 function rpStore(arr){if(typeof S==="undefined"||!S)return;S.meta=S.meta||{};var a=rpSanitize(arr);if(!a.length)delete S.meta.rp;else S.meta.rp=a}
 function rpReady(){return rpPts().length>=3}
 function rpHide(){var had=UI&&UI._rpAt;var el=typeof $==="function"?$("refdist"):null;if(el)el.style.display="none";if(UI)UI._rpAt=null;if(rpShow._t){clearTimeout(rpShow._t);rpShow._t=0}if(had&&typeof render==="function")render()}
+function rpBindClose(el){var b=el&&el.querySelector?el.querySelector(".rp-x"):null;if(!b)return;
+ b.onpointerdown=function(ev){if(ev){ev.preventDefault();ev.stopPropagation()}};
+ b.onclick=function(ev){if(ev){ev.preventDefault();ev.stopPropagation()}rpHide()}}
 function rpShow(x,y){if(!rpReady()||typeof $!=="function")return;var el=$("refdist");if(!el||typeof w2s!=="function")return;
  var scr=w2s(x,y);el.innerHTML=rpLabelHTML({x:x,y:y},rpPts(),rpUnit());el.style.display="block";
  el.style.left=Math.max(8,Math.min((typeof CW==="number"?CW:innerWidth)-8,scr.x))+"px";
  el.style.top=Math.max(8,scr.y)+"px";
- UI._rpAt={x:x,y:y};clearTimeout(rpShow._t);rpShow._t=setTimeout(rpHide,RP_TTL);if(typeof render==="function")render()}
+ UI._rpAt={x:x,y:y};if(rpShow._t){clearTimeout(rpShow._t);rpShow._t=0}rpBindClose(el);if(typeof render==="function")render()}
 function rpOnWorld(x,y){if(!rpReady()||(UI&&(UI.clean||UI.elev))||x==null||y==null||!isFinite(x)||!isFinite(y))return;rpShow(x,y)}
 function rpFndViewOn(){return (typeof ftgViewOn==="function"&&ftgViewOn())||(typeof fndViewOn==="function"&&fndViewOn())}
 function rpSnapAt(w){return typeof snapPick==="function"?snapPick(w):{x:w.x,y:w.y}}
@@ -80,6 +83,7 @@ if(typeof ctxAction==="function"){var _rpCtxAction=ctxAction;ctxAction=function(
  if(k==="rpclear"){if(typeof snapshot==="function")snapshot();rpStore([]);rpHide();if(typeof changed==="function")changed();else{if(typeof updCtx==="function")updCtx();if(typeof render==="function")render()}toast("Coordinate Picker cleared");return}
  return _rpCtxAction.apply(this,arguments)}}
 if(typeof newDrawing==="function"){var _rpNew=newDrawing;newDrawing=function(){rpHide();return _rpNew.apply(this,arguments)}}
+if(typeof document!=="undefined"&&document.addEventListener)document.addEventListener("keydown",function(e){if((e.key==="Escape"||e.key==="Esc")&&UI&&UI._rpAt)rpHide()},true)
 
 if(typeof window!=="undefined"){window.RP={fmt:rpFmtDist,label:rpLabelText,html:rpLabelHTML,rows:rpLabelRows,guides:rpGuides,pin:rpPinGeom,ftToM:rpFtToM,show:rpShow,hide:rpHide,ready:rpReady,pts:rpPts,store:rpStore,sanitize:rpSanitize,unit:rpUnit,setUnit:rpSetUnit,place:rpPlaceRef}}
-if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpPinGeom:rpPinGeom,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,rpPlaceRef:rpPlaceRef,rpOnWorld:rpOnWorld,rpShowSnapped:rpShowSnapped,rpFndViewOn:rpFndViewOn,rpReady:rpReady,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL,RP_PIN_DX:RP_PIN_DX,RP_PIN_DY:RP_PIN_DY,RP_PIN_R:RP_PIN_R};
+if(typeof module!=="undefined"&&module.exports)module.exports={rpFmtDist:rpFmtDist,rpLabelText:rpLabelText,rpLabelHTML:rpLabelHTML,rpLabelRows:rpLabelRows,rpGuides:rpGuides,rpPinGeom:rpPinGeom,rpFtToM:rpFtToM,rpSanitize:rpSanitize,rpPts:rpPts,rpStore:rpStore,rpPlaceRef:rpPlaceRef,rpOnWorld:rpOnWorld,rpShow:rpShow,rpHide:rpHide,rpShowSnapped:rpShowSnapped,rpFndViewOn:rpFndViewOn,rpReady:rpReady,RP_FT_M:RP_FT_M,RP_TEAL:RP_TEAL,RP_PIN_DX:RP_PIN_DX,RP_PIN_DY:RP_PIN_DY,RP_PIN_R:RP_PIN_R};

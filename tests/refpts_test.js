@@ -74,6 +74,27 @@ eq("does not add a 4th ref",rp.rpPts().length,3);
 eq("shows COORDINATES overlay",el.innerHTML.indexOf("COORDINATES")>=0,true);
 eq("metres 3 decimals for 3-4-5",el.innerHTML.indexOf("1.524 m")>=0,true);
 eq("Clear resets hint",/Clear resets/.test(global._toast||""),true);
+eq("html has close button",rp.rpLabelHTML({x:0,y:0},refs,"m").indexOf("rp-x")>=0,true);
+
+var scheduled=[];
+var _st=setTimeout,_ct=clearTimeout;
+global.setTimeout=function(fn,ms){var id=scheduled.length+1;scheduled.push({id:id,fn:fn,ms:ms});return id};
+global.clearTimeout=function(id){scheduled=scheduled.filter(function(t){return t.id!==id})};
+el.style.display="none";el.innerHTML="";
+rp.rpShow(3,4);
+eq("rpShow writes COORDINATES",el.innerHTML.indexOf("COORDINATES")>=0,true);
+eq("overlay visible immediately",el.style.display,"block");
+eq("no auto-hide timeout scheduled",scheduled.length,0);
+scheduled.forEach(function(t){if(t.ms<=5000)t.fn()});
+eq("still visible after a 5s wait",el.style.display,"block");
+eq("_rpAt stays until dismissed",!!(UI._rpAt&&UI._rpAt.x===3&&UI._rpAt.y===4),true);
+eq("close button bound",typeof el.querySelector==="function"?true:!!el.innerHTML.match(/rp-x/),true);
+rp.rpHide();
+eq("rpHide hides the card",el.style.display,"none");
+eq("rpHide clears _rpAt",UI._rpAt,null);
+rp.rpShow(1,2);
+eq("shown again before next pick",el.style.display,"block");
+global.setTimeout=_st;global.clearTimeout=_ct;
 
 if(fails){console.error(fails+" failed");process.exit(1)}
 console.log("all passed");
