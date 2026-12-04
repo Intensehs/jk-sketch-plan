@@ -22,7 +22,9 @@ function osnPolyPts(P,out,ck,mk,minEdge){P=P||[];if(P.length<3)return;
  for(var i=0;i<P.length;i++){var a=P[i],b=P[(i+1)%P.length];if(!a||!b)continue;
   if(minEdge&&Math.hypot(b.x-a.x,b.y-a.y)<minEdge)continue;out.push({x:(a.x+b.x)/2,y:(a.y+b.y)/2,snap:mk})}}
 function osnLine(a,b,out,ek,mk){if(!a||!b||a.x==null||b.x==null)return;out.push({x:a.x,y:a.y,snap:ek},{x:b.x,y:b.y,snap:ek},{x:(a.x+b.x)/2,y:(a.y+b.y)/2,snap:mk})}
-function osnPts(){var out=[],D=typeof S!=="undefined"?S:null;if(!D)return out;
+function osnPts(w,R){var out=[],D=typeof S!=="undefined"?S:null;if(!D)return out;
+ /* imported CAD (DXF) end points / midpoints / centres near the pointer rank with the drawn ones (cadref.js) */
+ if(w&&typeof cadPtsNear==="function"){try{cadPtsNear(w,R||osnR()).forEach(function(p){out.push(p)})}catch(e){}}
  if(osnFnd()&&typeof ftgSnapPts==="function"){try{ftgSnapPts().forEach(function(p){out.push({x:p.x,y:p.y,snap:p.snap})})}catch(e){}}
  (D.pts||[]).forEach(function(p){out.push({x:p.x,y:p.y,snap:"pt"})});
  try{if(typeof gridXs==="function"&&D.grids&&D.grids.length)gridXs().forEach(function(p){out.push({x:p.x,y:p.y,snap:"grid"})})}catch(e){}
@@ -40,7 +42,7 @@ function osnPick(pts,w,R){var best=null,bp=99,bd=R;
   if(pri<bp||(pri===bp&&d<bd)){bp=pri;bd=d;best=p}});
  return best}
 /* the Picker's snap: marker kind is in .kind ("corner" | "mid" | "center" | "grid" | "edge" | "") */
-function osnapAt(w){var R=osnR(),best=osnPick(osnPts(),w,R);
+function osnapAt(w){var R=osnR(),best=osnPick(osnPts(w,R),w,R);
  if(best)return {x:best.x,y:best.y,snap:best.snap,kind:osnKind(best.snap)};
  if(osnFnd()&&typeof ftgSnapEdges==="function"){var e=ftgSnapEdges(w,R);if(e)return {x:e.x,y:e.y,snap:e.snap,kind:"edge"}}
  var base=typeof snapPick==="function"?snapPick(w):{x:w.x,y:w.y};
