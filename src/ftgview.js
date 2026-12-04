@@ -129,6 +129,7 @@ function fdnSnapMerge(w,opt,origFn){opt=opt||{};
  return orig}
 function ftgSnapKindVert(k){return k==="ftg-pt"||k==="ew-pt"||k==="col-pt"||k==="pt"||k==="beam"||k==="grid"}
 function drawFtgSnapMark(p){p=p||(typeof UI!=="undefined"?UI.snapHover:null);if(!p||!g||typeof w2s!=="function")return;
+ if(typeof osnDraw==="function"){osnDraw(p);return}
  var q=w2s(p.x,p.y),vert=ftgSnapKindVert(p.snap);
  g.save();g.beginPath();if(vert||!p.snap)g.arc(q.x,q.y,10,0,7);else g.rect(q.x-8,q.y-8,16,16);g.strokeStyle="#1c7c43";g.lineWidth=2.5;g.stroke();g.restore()}
 function ftgHoverSnap(){if(!(ftgViewOn()||(typeof fndViewOn==="function"&&fndViewOn()))||!UI||!UI.ptr||!UI.ptr.w||typeof snapPick!=="function")return;

@@ -60,7 +60,7 @@ if(typeof PANELS==="object"){PANELS.anno&&PANELS.anno[1]&&PANELS.anno[1].forEach
  if(typeof panelTools==="function"){TABS={};Object.keys(PANELS).forEach(function(k){TABS[k]=[PANELS[k][0],panelTools(k)]})}}
 
 if(typeof toolTap==="function"){var _rpToolTap=toolTap;toolTap=function(w){if(UI.tool==="refpts"){rpPlaceRef(w);return true}return _rpToolTap.apply(this,arguments)}}
-if(typeof tapTool==="function"){var _rpTapTool=tapTool;tapTool=function(w){if(UI.tool==="refpts"){rpPlaceRef(w);return}_rpTapTool.apply(this,arguments);if(RP_PLACE[UI.tool]&&rpReady()){var p=typeof snapPick==="function"?snapPick(w):w;rpOnWorld(p.x,p.y)}}}
+if(typeof tapTool==="function"){var _rpTapTool=tapTool;tapTool=function(w){if(UI.tool==="refpts"){rpPlaceRef(w);return}_rpTapTool.apply(this,arguments);if(RP_PLACE[UI.tool]&&rpReady()){var p=typeof snapPick==="function"?snapPick(w):w;rpOnWorld(p.x,p.y);if(typeof osnPlaced==="function"&&p&&p.snap)osnPlaced(p)}}}
 if(typeof toolUp==="function"){var _rpToolUp=toolUp;toolUp=function(G,w){var r=_rpToolUp.apply(this,arguments);
  if(r&&G&&G.kind==="boxsel"&&!G.moved&&rpReady()&&rpFndViewOn()&&UI&&UI.tool==="sel")rpShowSnapped(w);
  return r}}
