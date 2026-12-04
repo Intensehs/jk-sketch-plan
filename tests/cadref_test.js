@@ -64,4 +64,17 @@ var noUnits=fx("house_mm.dxf").replace("$INSUNITS\n70\n4\n","$INSUNITS\n70\n0\n"
 var RL=C.cadParseDXF(fx("house_mm.dxf"),{max:5});ok("limit truncates and counts the rest",RL.e.length===5&&RL.truncated>0,[RL.e.length,RL.truncated]);
 var big={e:[]};for(var i=0;i<90000;i++)big.e.push(["L",0,i,i,i+1,i+1]);big.e.push(["T",0,0,0,1,0,"x"]);var sh=C.cadShrink(big);ok("huge import shrunk under size cap",JSON.stringify(sh.e).length<=2600000&&sh.notes.length>0,sh.notes);
 ok("DWG binary rejected with save-as-DXF hint",(function(){try{C.cadParseDXF("AC1032\u0000\u0000binary");return false}catch(e){return /DXF/.test(e.message)}})());
+/* ---- ranked together with drawn points through snapmark.js osnPts / osnapAt ---- */
+global.S={pts:[{id:1,x:5,y:5}],segs:[],cols:[],beams:[],rails:[],cur:0,L:[{id:0}],meta:{}};global.snapR=function(){return 0.5};
+var SM=require("../src/snapmark.js");
+var cit=C.cadBuildItem(F,{lv:"L0"}).item;S.meta.cad=[cit];global.fdnHost=function(){return null};
+global.cadPtsNear=C.cadPtsNear;
+var near1=C.cadPtsNear({x:0.1,y:0.1},0.6,[cit]);ok("cadPtsNear returns CAD corner + nothing far",near1.some(function(p){return p.snap==="cad-pt"&&p.x===0&&p.y===0}),near1);
+var o1=SM.osnPts({x:0.1,y:0.1},0.6),k1=o1.filter(function(p){return /^cad/.test(p.snap)}).length;ok("osnPts(w,R) includes CAD points (hidden when called without w)",k1>0&&SM.osnPts().filter(function(p){return /^cad/.test(p.snap)}).length===0,k1);
+ok("osnKind maps cad-pt -> corner (square), cad-mid -> mid (triangle)",SM.osnKind("cad-pt")==="corner"&&SM.osnKind("cad-mid")==="mid");
+var a1=SM.osnPick(SM.osnPts({x:15.1,y:-0.7},0.6),{x:15.1,y:-0.7},0.6);ok("CAD end point (15,-0.75) picked, kind corner",a1&&a1.snap==="cad-pt"&&a1.x===15&&Math.abs(a1.y+0.75)<1e-9,a1);
+S.pts.push({id:2,x:0.2,y:0.2});
+var a2=SM.osnPick(SM.osnPts({x:0.05,y:0.05},0.6),{x:0.05,y:0.05},0.6);ok("CAD corner nearer than a drawn point -> CAD wins",a2&&a2.snap==="cad-pt"&&a2.x===0,a2);
+var a3=SM.osnPick(SM.osnPts({x:0.19,y:0.19},0.6),{x:0.19,y:0.19},0.6);ok("drawn point nearer than the CAD corner -> drawn wins (same class, nearest)",a3&&a3.snap==="pt"&&a3.x===0.2,a3);
+var ao=SM.osnapAt({x:0.1,y:0.1});ok("osnapAt (Picker) snaps to CAD corner with kind corner",ao&&ao.kind==="corner"&&ao.x===0&&ao.y===0,ao);
 console.log(fails?fails+" FAILED":"all cadref tests passed");process.exit(fails?1:0);

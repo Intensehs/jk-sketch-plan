@@ -118,6 +118,11 @@ function cadSnapAt(w,R,items){if(!w||!cadSnapOn())return null;items=items||cadHe
  items.forEach(function(c){if(c.on===false||c.snap===false)return;var cc=cadCache(c),b=cc.bb;if(w.x<b.x0-R||w.x>b.x1+R||w.y<b.y0-R||w.y>b.y1+R)return;var P=cc.pts;
   for(var i=0;i<P.length;i+=3){var dx=P[i]-w.x;if(dx>R||dx<-R)continue;var dy=P[i+1]-w.y;if(dy>R||dy<-R)continue;var d=Math.hypot(dx,dy),k=P[i+2];if(d>R)continue;if(k<bp||(k===bp&&d<bd)){bp=k;bd=d;best={x:P[i],y:P[i+1],snap:CAD_SNK[k]}}}});
  return best}
+/* every visible CAD snap point within R of w (used by snapmark.js osnPts so CAD and drawn points are ranked together) */
+function cadPtsNear(w,R,items){var out=[];if(!w||!cadSnapOn())return out;items=items||cadHere();
+ items.forEach(function(c){if(c.on===false||c.snap===false)return;var cc=cadCache(c),b=cc.bb;if(w.x<b.x0-R||w.x>b.x1+R||w.y<b.y0-R||w.y>b.y1+R)return;var P=cc.pts;
+  for(var i=0;i<P.length;i+=3){var dx=P[i]-w.x,dy=P[i+1]-w.y;if(dx>R||dx<-R||dy>R||dy<-R)continue;if(Math.hypot(dx,dy)<=R)out.push({x:P[i],y:P[i+1],snap:CAD_SNK[P[i+2]]})}});
+ return out}
 function cadHas(){return cadHere().some(function(c){return c.on!==false})}
 /* ---------- paint ---------- */
 function cadPaint(){if(typeof g==="undefined"||!g||typeof UI==="undefined"||UI.clean||UI.elev||typeof w2s!=="function")return;var items=cadHere();if(!items.length)return;
@@ -257,4 +262,4 @@ if(typeof updCtx==="function"){var _cadCtx=updCtx;updCtx=function(){_cadCtx.appl
  c.insertAdjacentHTML("beforeend",(typeof CDV==="string"?CDV:"")+cbI("cadmgr","","CAD","CAD background: opacity, layers, lock, remove",cadHere().some(function(x){return x.on!==false})));
  var b=c.querySelector('[data-c="cadmgr"]');if(b)b.onclick=function(){ctxAction("cadmgr")}}catch(e){}}}
 if(typeof ctxAction==="function"){var _cadCA=ctxAction;ctxAction=function(k){if(k==="cadmgr"){cadManagePopup();return}return _cadCA.apply(this,arguments)}}
-if(typeof module!=="undefined"&&module.exports)module.exports={cadParseDXF:cadParseDXF,cadBulgeArc:cadBulgeArc,cadBuildItem:cadBuildItem,cadXf:cadXf,cadCache:cadCache,cadSnapAt:cadSnapAt,cadExtents:cadExtents,cadGuessUnits:cadGuessUnits,cadShrink:cadShrink,cadMtextPlain:cadMtextPlain,CAD_UNITS:CAD_UNITS,cadSweep:cadSweep,cadInsM:cadInsM,cadMul:cadMul,cadAp:cadAp};
+if(typeof module!=="undefined"&&module.exports)module.exports={cadParseDXF:cadParseDXF,cadBulgeArc:cadBulgeArc,cadBuildItem:cadBuildItem,cadXf:cadXf,cadCache:cadCache,cadSnapAt:cadSnapAt,cadPtsNear:cadPtsNear,cadExtents:cadExtents,cadGuessUnits:cadGuessUnits,cadShrink:cadShrink,cadMtextPlain:cadMtextPlain,CAD_UNITS:CAD_UNITS,cadSweep:cadSweep,cadInsM:cadInsM,cadMul:cadMul,cadAp:cadAp};
